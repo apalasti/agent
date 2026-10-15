@@ -43,7 +43,7 @@ describe("foldParentLine", () => {
 
   it("collects the workflow completion notification by run id", () => {
     expect([...facts.notifications.entries()]).toEqual([
-      [DEMO_RUN, { status: "completed", totalTokens: 87842, durationMs: 24477, error: null }],
+      [DEMO_RUN, { status: "completed", totalTokens: 87842, durationMs: 24477, error: null, resultPreview: expect.stringMatching(/^\{\n  "tour"/) }],
     ]);
   });
 
@@ -74,8 +74,8 @@ describe("foldParentLine", () => {
       message: { role: "toolResult", toolName: "Agent", toolCallId: "late", content: [], details: { agentId: SUBAGENTS_AGENT, description: "resumed" } },
     });
     const more = fold([notification, resumed, "{partial"].join("\n"), fold(fixture("parent.jsonl")));
-    expect(more.notifications.get("a1")).toEqual({ status: "error", totalTokens: 10, durationMs: 5, error: "boom" });
-    expect(more.notifications.get("a2")).toEqual({ status: "steered", totalTokens: 20, durationMs: 6, error: null });
+    expect(more.notifications.get("a1")).toEqual({ status: "error", totalTokens: 10, durationMs: 5, error: "boom", resultPreview: null });
+    expect(more.notifications.get("a2")).toEqual({ status: "steered", totalTokens: 20, durationMs: 6, error: null, resultPreview: null });
     expect(more.spawns.get(SUBAGENTS_AGENT)?.description).toBe("Map pi subagent disk footprint");
   });
 

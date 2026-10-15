@@ -1,15 +1,15 @@
 import { useBbNavigate, type PluginThreadHeaderActionProps } from "@get-bb/plugin-sdk/app";
-import { Icon } from "@/components/ui/icon";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 import { agentKey, type Agent, type AgentStatus, type ThreadAgents, type Workflow } from "../contract";
+import { HeaderPill as Pill, Spinner, type Status, StatusWord } from "../kit";
+import { LiveText } from "./details";
 import { shortModel } from "./format";
-import { liveLabel } from "./live";
 import { useNow, useThreadAgents } from "./useThreadAgents";
+import { agentProgress } from "./WorkflowCard";
 
 export const PANEL_ACTION_ID = "pi-subagents";
 
-export function HeaderPill({ threadId, isCompactViewport }: PluginThreadHeaderActionProps) {
+export function HeaderPill({ threadId }: PluginThreadHeaderActionProps) {
   const { data } = useThreadAgents(threadId);
   const navigate = useBbNavigate();
   const { agents, workflows, running, runningWorkflows } = summarize(data);
@@ -22,21 +22,20 @@ export function HeaderPill({ threadId, isCompactViewport }: PluginThreadHeaderAc
     <TooltipProvider>
       <Tooltip delayDuration={200}>
         <TooltipTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Subagents: ${label}`}
-            onClick={() => navigate.openThreadPanel({ actionId: PANEL_ACTION_ID })}
-            className="inline-flex h-7 max-w-80 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs tabular-nums hover:bg-state-hover"
-          >
+          <Pill aria-label={`Subagents: ${label}`} onClick={() => navigate.openThreadPanel({ actionId: PANEL_ACTION_ID })}>
             {isRunning ? (
-              <RunningContent label={label} newest={running[running.length - 1]} now={now} compact={isCompactViewport} />
+              <RunningContent label={label} />
             ) : (
               <IdleContent items={[...agents, ...workflows]} />
             )}
-          </button>
+          </Pill>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-96">
-          {isRunning ? <RunningTooltip running={running} workflows={runningWorkflows} now={now} /> : "Open the subagents panel"}
+          {isRunning ? (
+            <RunningTooltip running={running} workflows={runningWorkflows} agents={data?.agents ?? []} now={now} />
+          ) : (
+            "Open the subagents panel"
+          )}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -55,61 +54,66 @@ function summarize(data: ThreadAgents | null) {
 }
 
 function runningLabel(running: Agent[], workflows: Workflow[]): string {
-  const workflowCount = workflows.length === 1 ? "1 workflow" : `${workflows.length} workflows`;
-  if (running.length > 0) return workflows.length > 0 ? `${running.length} running · ${workflowCount}` : `${running.length} running`;
-  return workflows.length === 1 ? `Workflow: ${workflows[0]!.name}` : `${workflowCount} running`;
+  return `${running.length + workflows.length} running`;
 }
 
-function idleSummary(items: { status: AgentStatus }[]): { text: string; icon: string; tone: string } {
-  const needLook = items.filter((item) => item.status === "failed" || item.status === "needs-look").length;
-  if (needLook > 0) return { text: `${needLook} need a look`, icon: "AlertTriangle", tone: "text-warning-text" };
+function idleSummary(items: { status: AgentStatus }[]): { text: string; status: Status } {
+  const failed = items.filter((item) => item.status === "failed").length;
+  if (failed > 0) return { text: `${failed} failed`, status: "failed" };
+  const needLook = items.filter((item) => item.status === "needs-look").length;
+  if (needLook > 0) return { text: needLook === 1 ? "1 needs a look" : `${needLook} need a look`, status: "warning" };
   const done = items.filter((item) => item.status === "done").length;
-  if (done > 0) return { text: `${done} done`, icon: "CircleCheck", tone: "text-success" };
-  return { text: `${items.length} unknown`, icon: "CircleQuestion", tone: "text-muted-foreground" };
+  if (done > 0) return { text: `${done} done`, status: "done" };
+  return { text: `${items.length} unknown`, status: "idle" };
 }
 
 function IdleContent({ items }: { items: { status: AgentStatus }[] }) {
-  const { text, icon, tone } = idleSummary(items);
+  const { text, status } = idleSummary(items);
+  return <StatusWord status={status}>{text}</StatusWord>;
+}
+
+function RunningContent({ label }: { label: string }) {
   return (
     <>
-      <Icon name={icon} aria-hidden className={cn("size-3.5 shrink-0", tone)} />
-      <span className={cn("shrink-0 font-medium", tone)}>{text}</span>
+      <Spinner className="text-muted-foreground" />
+      <span className="min-w-0 truncate">{label}</span>
     </>
   );
 }
 
-type RunningContentProps = { label: string; newest: Agent | undefined; now: number; compact: boolean };
+type RunningTooltipProps = { running: Agent[]; workflows: Workflow[]; agents: Agent[]; now: number };
 
-function RunningContent({ label, newest, now, compact }: RunningContentProps) {
+function RunningTooltip({ running, workflows, agents, now }: RunningTooltipProps) {
   return (
-    <>
-      <Icon name="Loading" aria-hidden className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
-      <span className="min-w-0 shrink-0 truncate font-medium">{label}</span>
-      {compact || !newest ? null : <span className="min-w-0 truncate font-mono text-muted-foreground">{liveLabel(newest, now)}</span>}
-    </>
-  );
-}
-
-function RunningTooltip({ running, workflows, now }: { running: Agent[]; workflows: Workflow[]; now: number }) {
-  return (
-    <ul className="space-y-1 text-xs">
-      {workflows.map((workflow) => (
-        <li key={workflow.runId}>
-          <span className="font-medium">{workflow.name}</span>
-          <span className="opacity-80"> · workflow · {workflow.done + workflow.failed} agents finished</span>
-        </li>
-      ))}
+    <ul className="flex flex-col gap-1.5 py-0.5 text-xs">
+      {workflows.map((workflow) => {
+        const { finished, total } = agentProgress(agents.filter((agent) => agent.workflowId === workflow.runId));
+        return (
+          <li key={workflow.runId} className="flex min-w-0 gap-2">
+            <span className="min-w-0 truncate font-medium">{workflow.name}</span>
+            <span className="shrink-0">
+              {total === 0 ? (
+                "Workflow, starting"
+              ) : (
+                <>
+                  Workflow, <span className="tabular-nums">{finished}/{total}</span> agents
+                </>
+              )}
+            </span>
+          </li>
+        );
+      })}
       {running.map((agent) => {
         const percent = agent.contextWindow > 0 ? Math.round((agent.context / agent.contextWindow) * 100) : 0;
         return (
-          <li key={agentKey(agent)}>
-            <span className="font-medium">{agent.description}</span>
-            <span className="opacity-80">
-              {" "}
-              · {shortModel(agent.model)} · {percent}% context
+          <li key={agentKey(agent)} className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 gap-2">
+              <span className="min-w-0 truncate font-medium">{agent.description}</span>
+              <span className="shrink-0">
+                {shortModel(agent.model)}, <span className="tabular-nums">{percent}%</span> context
+              </span>
             </span>
-            <br />
-            <span className="font-mono opacity-80">{liveLabel(agent, now)}</span>
+            <LiveText agent={agent} now={now} />
           </li>
         );
       })}

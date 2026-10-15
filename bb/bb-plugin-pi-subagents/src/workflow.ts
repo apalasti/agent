@@ -1,4 +1,5 @@
-export type WorkflowMeta = { name: string | null; description: string | null; phases: string[] };
+export type Phase = { title: string; detail: string | null };
+export type WorkflowMeta = { name: string | null; description: string | null; phases: Phase[] };
 export type Journal = { done: number; failed: number };
 
 const STRING = String.raw`(['"\x60])((?:\\.|(?!\1)[^\\])*)\1`;
@@ -28,7 +29,10 @@ export function parseMeta(script: string): WorkflowMeta {
   return {
     name: stringField(block, "name"),
     description: stringField(block, "description"),
-    phases: [...phases.matchAll(new RegExp(String.raw`\btitle\s*:\s*${STRING}`, "g"))].map((match) => unescape(match[2]!)),
+    phases: [...phases.matchAll(/\{([^{}]*)\}/g)].flatMap(([, body]) => {
+      const title = stringField(body!, "title");
+      return title === null ? [] : [{ title, detail: stringField(body!, "detail") }];
+    }),
   };
 }
 

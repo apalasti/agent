@@ -2,8 +2,8 @@ import { experimental_useSidebarThreads as useSidebarThreads, ThreadTitle, useBb
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { CourseChange } from "../contract";
-import { LinkButton } from "../kit";
-import { formatTokens, plural } from "./format";
+import { formatTokens, LinkButton } from "../kit";
+import { plural } from "./format";
 import { CLEAR_ICON, COMPACT_ICON, FORK_ICON } from "./icon";
 
 const ICON: Record<CourseChange["kind"], string> = {
@@ -65,16 +65,12 @@ export function CourseChangeIcon({ kind, className }: { kind: CourseChange["kind
 
 export function CourseChangeRow({ change }: { change: CourseChange }) {
   return (
-    <li
-      data-course-change={change.kind}
-      className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground"
-    >
-      <span className="h-px w-3 shrink-0 bg-border-hairline" />
+    <li data-course-change={change.kind} className="mx-3 flex h-5.5 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
       <CourseChangeIcon kind={change.kind} className="size-3.5 shrink-0" />
       <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
         <CourseChangeText change={change} />
       </span>
-      <span className="h-px min-w-3 flex-1 bg-border-hairline" />
+      <span aria-hidden className="ml-1 h-px min-w-3 flex-1 bg-border-hairline" />
     </li>
   );
 }

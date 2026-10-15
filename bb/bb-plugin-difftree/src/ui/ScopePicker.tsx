@@ -15,7 +15,7 @@ import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { BranchesResult, rpcContract, Scope } from "../contract";
-import { scopeLabel } from "../scope";
+import { Hint, InlineNote, Spinner } from "../kit";
 import { errorMessage } from "./useDiffTree";
 
 export const BRANCH_QUERY_DEBOUNCE_MS = 200;
@@ -40,11 +40,12 @@ export interface ScopePickerProps {
   scope: Scope;
   /** Null when the server did not say whether `scope` is remembered or the default. */
   scopeIsDefault: boolean | null;
+  mergeBaseRef: string | null;
   disabled?: boolean;
   onChange(scope: Scope | null): void;
 }
 
-export function ScopePicker({ threadId, scope, scopeIsDefault, disabled = false, onChange }: ScopePickerProps) {
+export function ScopePicker({ threadId, scope, scopeIsDefault, mergeBaseRef, disabled = false, onChange }: ScopePickerProps) {
   const lastBase = useRef<string | null>(null);
   if (scope.kind !== "uncommitted") lastBase.current = scope.base;
   const [pendingKind, setPendingKind] = useState<BasedKind | null>(null);
@@ -62,12 +63,12 @@ export function ScopePicker({ threadId, scope, scopeIsDefault, disabled = false,
   const base = scope.kind === "uncommitted" ? null : scope.base;
 
   return (
-    <div className="flex min-w-0 items-center gap-0.5" title={scopeLabel(scope) + (scopeIsDefault ? " (default)" : "")}>
+    <div className="flex min-w-0 items-center gap-0.5">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" disabled={disabled} aria-label={`Scope: ${KIND_LABEL[scope.kind]}`} className="h-7 shrink-0 gap-1 px-2">
+          <Button variant="ghost" size="sm" disabled={disabled} aria-label={`Scope: ${KIND_LABEL[scope.kind]}`} className="h-6.5 shrink-0 gap-1 px-1.5 font-normal text-foreground [&_[data-icon-root]]:size-3">
             {KIND_LABEL[scope.kind]}
-            <Icon name="ChevronDown" aria-hidden className="!size-3.5 text-muted-foreground" />
+            <Icon name="ChevronDown" aria-hidden className="text-subtle-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -85,21 +86,24 @@ export function ScopePicker({ threadId, scope, scopeIsDefault, disabled = false,
               <DropdownMenuRadioItem key={kind} value={kind}>
                 <span className="flex flex-col">
                   <span>{KIND_LABEL[kind]}</span>
-                  <span className="text-xs text-muted-foreground">{KIND_DESCRIPTION[kind]}</span>
+                  <span className="text-xs text-subtle-foreground">{KIND_DESCRIPTION[kind]}</span>
                 </span>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={scopeIsDefault === true} onSelect={() => onChange(null)}>
-            {scopeIsDefault === true ? "Using this environment's default" : "Reset to this environment's default"}
-          </DropdownMenuItem>
+          {scopeIsDefault === true ? null : (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => onChange(null)}>Reset to default</DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {baseKind === null ? null : (
         <BasePicker
           threadId={threadId}
           base={base}
+          mergeBaseRef={mergeBaseRef}
           open={baseOpen}
           disabled={disabled}
           onOpenChange={(open) => {
@@ -151,6 +155,7 @@ function useBranches(threadId: string, query: string, enabled: boolean): Branche
 function BasePicker({
   threadId,
   base,
+  mergeBaseRef,
   open,
   disabled,
   onOpenChange,
@@ -158,6 +163,7 @@ function BasePicker({
 }: {
   threadId: string;
   base: string | null;
+  mergeBaseRef: string | null;
   open: boolean;
   disabled: boolean;
   onOpenChange(open: boolean): void;
@@ -166,6 +172,21 @@ function BasePicker({
   const [query, setQuery] = useState("");
   const state = useBranches(threadId, query, open);
   const shown = state.status === "done" ? state.result : state.status === "loading" ? state.previous : null;
+  const trigger = (
+    <PopoverTrigger asChild>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={disabled}
+        aria-label={base === null ? "Pick a base branch" : `Base branch: ${base}`}
+        className="h-6.5 min-w-0 gap-1 px-1.5 font-normal [&_[data-icon-root]]:size-3"
+      >
+        <span className="shrink-0 text-subtle-foreground">vs</span>
+        <span className={cn("min-w-0 truncate", base === null ? "text-muted-foreground" : "font-mono text-foreground")}>{base ?? "pick a base…"}</span>
+        <Icon name="ChevronDown" aria-hidden className="text-subtle-foreground" />
+      </Button>
+    </PopoverTrigger>
+  );
 
   return (
     <Popover
@@ -175,37 +196,26 @@ function BasePicker({
         onOpenChange(next);
       }}
     >
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          aria-label={base === null ? "Pick a base branch" : `Base branch: ${base}`}
-          className="h-7 min-w-0 gap-1 px-2 font-normal"
-        >
-          <span className="shrink-0 text-muted-foreground">vs</span>
-          <span className="min-w-0 truncate">{base ?? "pick a base…"}</span>
-          <Icon name="ChevronDown" aria-hidden className="!size-3.5 text-muted-foreground" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0" mobileTitle="Base branch">
+      {mergeBaseRef === null ? trigger : <Hint label={`Merge base ${mergeBaseRef.slice(0, 7)}`}>{trigger}</Hint>}
+      <PopoverContent align="start" className="w-96 p-0" mobileTitle="Base branch">
         <Command shouldFilter={false} label="Base branch">
           <CommandInput value={query} onValueChange={setQuery} placeholder="Search branches…" aria-label="Search branches" />
           <CommandList aria-label="Branches">
             {state.status === "error" ? (
-              <p role="alert" className="px-3 py-4 text-xs text-destructive">
-                Couldn't list branches: {state.message}
-              </p>
+              <InlineNote role="alert">
+                <span className="text-destructive-text">Couldn't list branches: {state.message}</span>
+              </InlineNote>
             ) : shown === null ? (
-              <p className="px-3 py-4 text-xs text-muted-foreground">Loading branches…</p>
+              <InlineNote className="flex items-center gap-1.5">
+                <Spinner />
+                Loading branches…
+              </InlineNote>
             ) : (
               <>
-                <CommandEmpty className="py-4 text-xs text-muted-foreground">No branch matches “{query}”.</CommandEmpty>
+                <CommandEmpty className="px-3 py-1.5 text-left text-xs text-muted-foreground">No branch matches “{query}”.</CommandEmpty>
                 <BranchGroup heading="Remote" branches={shown.remote} current={base} onPick={onPick} />
                 <BranchGroup heading="Local" branches={shown.local} current={base} onPick={onPick} />
-                {shown.truncated ? (
-                  <p className="px-3 pb-2 pt-1 text-[11px] text-muted-foreground">More branches exist; type to narrow the list.</p>
-                ) : null}
+                {shown.truncated ? <InlineNote>More branches exist; type to narrow the list.</InlineNote> : null}
               </>
             )}
           </CommandList>
@@ -230,9 +240,8 @@ function BranchGroup({
   return (
     <CommandGroup heading={heading}>
       {branches.map((branch) => (
-        <CommandItem key={`${heading}:${branch}`} value={`${heading}:${branch}`} onSelect={() => onPick(branch)} className="text-[13px]">
-          <Icon name="GitBranch" aria-hidden className="text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate">{branch}</span>
+        <CommandItem key={`${heading}:${branch}`} value={`${heading}:${branch}`} onSelect={() => onPick(branch)}>
+          <span className="min-w-0 flex-1 truncate font-mono text-xs">{branch}</span>
           <Icon name="Check" aria-hidden className={cn(branch === current ? "visible" : "invisible")} />
         </CommandItem>
       ))}

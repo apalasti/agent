@@ -27,6 +27,7 @@ export function bbDiffSdk(bb: BbPluginApi): DiffSdk {
             ? { type: "uncommitted" }
             : { type: target.target, mergeBaseBranch: target.mergeBaseBranch },
       }),
+    fileSide: (environmentId, query) => environments.diffFile({ environmentId, ...query }),
   };
 }
 

@@ -53,7 +53,7 @@ describe("deriveAgentStatus", () => {
 
   it.each(["error", "stopped", "aborted"])("is failed on %s", (status) => {
     expect(deriveAgentStatus(record(status), undefined, null, NOW, NOW)).toBe("failed");
-    expect(deriveAgentStatus(undefined, { status, totalTokens: null, durationMs: null, error: "x" }, null, NOW, NOW)).toBe("failed");
+    expect(deriveAgentStatus(undefined, { status, totalTokens: null, durationMs: null, error: "x", resultPreview: null }, null, NOW, NOW)).toBe("failed");
   });
 
   it("is running without a final status while written in the last 90s", () => {
@@ -128,7 +128,7 @@ describe("assemble", () => {
 
   it("prefers the notification's token count", () => {
     const parent = parentFacts();
-    parent.notifications.set(SUBAGENTS_AGENT, { status: "completed", totalTokens: 50_000, durationMs: 68_768, error: null });
+    parent.notifications.set(SUBAGENTS_AGENT, { status: "completed", totalTokens: 50_000, durationMs: 68_768, error: null, resultPreview: null });
     const { agents } = assemble(parent, children(), new Map(), [], NOW);
     expect(agents.find((agent) => agent.agentId === SUBAGENTS_AGENT)?.totalTokens).toBe(50_000);
   });
@@ -152,13 +152,18 @@ describe("assemble", () => {
       name: "demo-repo-tour",
       description: "Demo: map three areas of this repo in parallel, suggest one improvement each, then synthesize",
       status: "done",
-      phases: ["Map", "Suggest", "Synthesize"],
+      phases: [
+        { title: "Map", detail: "one reader per area, structured output" },
+        { title: "Suggest", detail: "one improvement per area, runs as soon as its map is done" },
+        { title: "Synthesize", detail: "single agent merges everything" },
+      ],
       startedAt: Date.parse("2026-10-08T19:52:56.351Z"),
       endedAt: Date.parse("2026-10-08T19:52:56.351Z") + 24477,
       done: 7,
       failed: 0,
       totalTokens: 87842,
       error: null,
+      result: expect.stringMatching(/^\{\n  "tour": \[/),
     });
   });
 
@@ -171,7 +176,7 @@ describe("assemble", () => {
     expect(workflows.find((workflow) => workflow.runId === LIVE_RUN)).toMatchObject({
       name: "migrate-bb-plugins-to-pi",
       status: "running",
-      phases: ["Build", "Review"],
+      phases: [expect.objectContaining({ title: "Build" }), expect.objectContaining({ title: "Review" })],
       endedAt: null,
       totalTokens: null,
       done: 0,
@@ -198,7 +203,7 @@ describe("assemble", () => {
 
   it("marks a stopped workflow failed with its error", () => {
     const parent = parentFacts();
-    parent.notifications.set(DEMO_RUN, { status: "stopped", totalTokens: 100, durationMs: 1_000, error: "killed" });
+    parent.notifications.set(DEMO_RUN, { status: "stopped", totalTokens: 100, durationMs: 1_000, error: "killed", resultPreview: null });
     const { workflows } = assemble(parent, [], new Map(), workflowSources(parent), NOW);
     expect(workflows.find((workflow) => workflow.runId === DEMO_RUN)).toMatchObject({ status: "failed", error: "killed", totalTokens: 100 });
   });

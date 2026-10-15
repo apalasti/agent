@@ -174,11 +174,21 @@ sentence-case section labels, kit rows, details as `Words` (never `·`), `PanelS
 pinned `PanelFooter`. Category fills are host tokens (`CATEGORY_FILL` in `src/ui/format.ts`): the categories that
 are usually largest get the strong theme colours (tool results blue `file-accent`, tool definitions orange
 `warning`, assistant text green `success`, skills yellow `attention`, your messages `pr-merged`; tool calls,
-thinking and summaries are half tints of those), system prompt and memory are greys, the autocompact buffer is
-`bg-foreground/20` and free space `bg-muted`. Tool definitions and tool results differ, and nothing is red.
+thinking and summaries are `/70` tints of those), system prompt, memory and other are three greys
+(`bg-foreground/55`, `/40`, `/30`), the autocompact buffer is `bg-foreground/20` and free space a plain `bg-muted`.
+Tool definitions and tool results differ, and nothing is red.
 (Revised: was a 14-colour Tailwind palette, uppercase section titles, dashed status boxes and `px-4` gutters;
 then flush variant A with tinted fills and a warning-tinted buffer, replaced by the Claude look of
-`bb/style-reference/context.png`.)
+`bb/style-reference/context.png`. The paired tints were `/50`, which mixed toward the dark background and
+turned murky, and free space had a border that read as a checkbox.)
+Density follows STYLE.md §0: legend and entry rows are 22 px on one shared grid (`GRID` in `Breakdown.tsx`),
+largest items are 24 px list rows on the same grid, turn rows are 24 px inset kit rows, the hover card's rows
+20 px; numbers are `text-xs`, names `text-sm`. Every token column ends on the same edge: the breakdown's, the
+largest items', the turns' after-tokens and, in the hover card, the items' under the categories'. (Revised:
+legend rows were 28 px and summarized turns took a second line; largest items were 26 px flex rows whose
+numbers drifted off the grid. Then largest items were 22 px legend rows and turn rows 26 px.)
+Token counts in the UI go through the kit's `formatTokens` (`916`, `4.9k`, `194.7k`, `1M`), as Claude shows
+them; the CLI keeps its own formatter in `server.ts`. (Revised: from 10k the UI rounded to whole k.)
 
 - **Context ring** (replaces bb's ring at the bottom-right of the composer footer).
   (Revised: this was a one-line meter banner above the prompt; the user preferred one richer
@@ -204,8 +214,8 @@ then flush variant A with tinted fills and a warning-tinted buffer, replaced by 
     dashed ring while the basis is estimated or recomputing. Renders nothing while
     `window.basis === "none"`.
   - **Hover card** (opens on hover and on keyboard focus; Radix hover card, about 320 px):
-    1. `22k / 200k (11%)`, with `≈` when estimated, "recomputing" when recomputing,
-       and "autocompact at 167k" when known.
+    1. `22.4k / 200k (11%)`, with `≈` when estimated, "Recomputing" when recomputing,
+       and "Autocompact at 167k" when known. (Revised: the words were lower case.)
     2. The segmented `MeterBar` with the autocompact tick.
     3. Every used category from `meter.segments` (swatch, label, tokens, % of used), largest
        first.
@@ -216,7 +226,7 @@ then flush variant A with tinted fills and a warning-tinted buffer, replaced by 
        (`useBbNavigate().openThreadPanel({ actionId: "context" })`).
 - **Thread panel "Context"** (`threadPanelAction`, id `context`, layout flush):
   1. **Context window** (`bb/style-reference/context.png`): a `DisclosureHeader` "Context window" with
-     `26k / 200k (13%)` on the right (tone-coloured from 60% of the usable limit), which collapses the
+     `26.1k / 200k (13%)` on the right (tone-coloured from 60% of the usable limit), which collapses the
      breakdown. Under it a thin segmented `MeterBar` with the reserved buffer at the right end and the
      autocompact tick, then the basis as `Words` ("Measured by bb  Breakdown from the pi session  model
      Autocompact at 167k"), then the caveat notes. (Revised: was a large used number, a large bar with the
@@ -227,33 +237,44 @@ then flush variant A with tinted fills and a warning-tinted buffer, replaced by 
        tooltip). Deferred categories follow with `—` as share; they are not counted. (Revised: % was of the
        window, which read "<1%" for nearly every row. Then the free and buffer rows said "70% of window" in
        the label, and deferred rows sat under their own "Available on demand (not counted)" label.)
-     - Then one folding group per category that has entries: chevron, muted label, tokens and its entry
-       count instead of a share. Groups expand to entries (per tool, per section, per file, per tool
-       name), and toolResults entries expand to the largest single results, showing only the detail
-       (`…/SKILL.md  #2  4.1k`). (Revised: the legend rows themselves expanded.)
+     - A legend row with entries folds out itself; its chevron sits in a leading slot before the swatch,
+       left empty on rows that don't fold, so swatches and names align. Entries (per tool, per section,
+       per file, per tool name) follow as `text-xs` rows under the name column: muted label, mono detail,
+       `#turn`, tokens. A toolResults entry with several results folds again into the largest single
+       results, showing only the detail (`…/SKILL.md  #2  4.1k`), with its full item count (`count`) in the
+       share column and "N more" under the at most 10 results it lists. Bash details drop a leading
+       `cd <dir> &&` / `cd <dir>;`, and every detail shows the home directory as `~`. (Revised: was one
+       folding group per category after the legend, which listed every category twice, with the chevron
+       trailing the name. Then the detail said `74×` while the share column said `10`, the capped child
+       count, and 9 of 10 bash results read `cd /Users/…`.)
   3. **Largest items**: the top 10 *conversation* items (messages, thinking, tool calls and
      results, summaries; never system, tools, memory, skills, or `other` harness context such
-     as Claude Code's injected reminders), each with its turn number.
+     as Claude Code's injected reminders), each with its turn number. The first 5 show, with a
+     "N more" row that folds out the rest (revised: all 10 showed, often 5 near-identical reads).
      A click scrolls to that turn. (Revised: tool definitions crowded the list. They are
      fixed cost and already listed in the breakdown. Claude Code's per-turn attachments
      (`sandbox_instructions`, `*_delta`) crowded it the same way, so `other` is left out too.
      They show in the breakdown under readable labels such as "MCP instructions (update)".)
   4. **Turns**: one row per user message in the active timeline, oldest first:
      - `#n`, a one-line preview, `+12.3k` added, the context after, and a small bar;
-     - state: `inContext`, or `summarized` / `cleared` (greyed) for turns before the last
-       compaction or clear.
+     - state: `inContext`, or `summarized` / `cleared` (greyed, with a small tag on the same line
+       that only screen readers get below a 26rem panel) for turns before the last compaction or
+       clear.
+     - while the thread is busy the running turn says "Running"; the Turns label says it only when
+       no turn row does (e.g. while compacting). (Revised: the label said it alongside the row.)
      - Course changes show as divider rows where they happened:
-       - "Edited here: 2 turns discarded (31k tokens)";
-       - "Compacted 161k → 24k" (or "Compaction skipped: session too small");
+       - "Edited: 2 turns discarded (31.2k tokens)";
+       - "Compacted 161.2k → 24.3k" (or "Compaction skipped (session too small)");
        - "Context cleared";
-       - "Forked from @thread at turn 3".
-     - Row actions live in one always-visible `…` menu per row, and are disabled while the
+       - "Forked from <thread title>" (a link to the source thread).
+     - Row actions live in one `…` menu per row that takes the bar's place on hover or keyboard
+       focus (always shown on touch), and are disabled while the
        thread runs, with the reason as the item's description. Edit needs `editable`, which
        bb grants only to messages a user typed into this thread. Fork works from any
        completed turn. (Revised: hover actions overlaid the preview and duplicated the menu.
-       Fork was tied to `editable`.)
+       Fork was tied to `editable`. Then the menu was always visible.)
        - **Edit from here…**: an inline editor prefilled with the message text. It shows
-         "Rewinds to ≈18k (frees 40k), discards turns n…m". Confirm calls
+         "Rewinds to ≈18.2k (frees 40.5k), discards turns n…m". Confirm calls
          `sdk.threads.editMessage({ threadId, expectedRequestSequence: requestSeq,
          operationId: crypto.randomUUID(), input: [{ type: "text", text, mentions: [] }] })`.
          (Revised: this said `message`. The real args need `operationId` and an `input` array.)
@@ -282,7 +303,7 @@ bb-plugin-context/
   src/claudeTranscript.ts  parseClaudeTranscript(text: string): SessionContext
   src/compose.ts       composeReport(input: ComposeInput): ContextReport; toMeter(report): Meter
   src/collect.ts       createCollector(deps: { sdk: CollectSdk; fs: CollectFs; roots }): Collector
-  src/ui/format.ts     formatTokens(n): string; percent(n, d); toneFor(used, limit); CATEGORY_FILL
+  src/ui/format.ts     percent(n, d); toneFor(used, limit); usageLabel(window, used); CATEGORY_FILL
   src/ui/data.ts       useMeter(threadId); useReport(threadId)
   src/ui/MeterBar.tsx  <MeterBar segments total autoCompactAt /> (kit Meter, reserved buffer at the right end)
   src/ui/ContextRing.tsx     composer action: anchor + portal into bb's footer, ring button, hover card

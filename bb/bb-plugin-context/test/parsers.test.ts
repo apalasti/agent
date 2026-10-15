@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { attachmentLabel, parseClaudeTranscript } from "../src/claudeTranscript";
 import { parseTimeline, type EventRow } from "../src/events";
@@ -187,5 +188,13 @@ describe("toolSubject", () => {
     expect(toolSubject("grep", { pattern: "foo.*bar", path: "." })).toBe("foo.*bar");
     expect(toolSubject("find", { pattern: "*.ts" })).toBe("*.ts");
     expect(toolSubject("bash", { command: "x".repeat(100) })).toHaveLength(60);
+  });
+
+  it("drops a leading cd from commands and shortens the home directory", () => {
+    expect(toolSubject("bash", { command: "cd /x/y; cat STYLE.md" })).toBe("cat STYLE.md");
+    expect(toolSubject("bash", { command: "cd /x && git diff" })).toBe("git diff");
+    expect(toolSubject("Bash", { command: 'cd "/a b" && ls' })).toBe("ls");
+    expect(toolSubject("bash", { command: "cd /x" })).toBe("cd /x");
+    expect(toolSubject("read", { path: `${homedir()}/fun/STYLE.md` })).toBe("~/fun/STYLE.md");
   });
 });

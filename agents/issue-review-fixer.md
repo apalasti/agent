@@ -1,8 +1,8 @@
 ---
 description: Fixes the findings of a code review over a chunk of finished issues, in an unattended batch
 display_name: Issue Review Fixer
-model: claude-bridge/claude-opus-5-5
-thinking: medium
+model: claude-bridge/claude-sonnet-5-5
+thinking: hide
 prompt_mode: replace
 ---
 

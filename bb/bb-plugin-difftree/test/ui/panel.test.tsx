@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { loadPluginApp, renderSlot, type CapturedPluginApp } from "@get-bb/plugin-sdk/testing/app";
 import type { PluginCommandRegistration } from "@get-bb/plugin-sdk/app";
@@ -11,6 +11,14 @@ import { available, branchesFixture, ENV, NU_FILES, NU_TREE, patchFor, rpcHandle
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+beforeEach(() => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+  });
 });
 
 beforeAll(() => {
@@ -33,10 +41,10 @@ async function panelSlot() {
 
 type Handlers = Parameters<typeof rpcHandlers>[0];
 
-async function renderPanel(tree: TreeResult | (() => TreeResult) = NU_TREE, handlers: Handlers = {}) {
+async function renderPanel(tree: TreeResult | (() => TreeResult) = NU_TREE, handlers: Handlers = {}, threadId = "thr_1") {
   const rendered = renderSlot(
     await panelSlot(),
-    { threadId: "thr_1", params: null },
+    { threadId, params: null },
     { rpc: rpcHandlers({ tree: typeof tree === "function" ? tree : () => tree, ...handlers }) },
   );
   return rendered;
@@ -91,14 +99,15 @@ describe("registration", () => {
 });
 
 describe("Diff tree panel", () => {
-  it("shows the summary and the initial breadth-first expansion", async () => {
+  it("shows the totals beside the filter and the initial breadth-first expansion", async () => {
     const rendered = await renderPanel();
     await treeOf(rendered);
-    const summary = rendered.container.querySelector("[data-summary]")!;
-    expect(summary.textContent).toContain("76 files");
-    expect(summary.textContent).toContain("+3133");
-    expect(summary.textContent).toContain("−4256");
-    expect(summary.textContent).toContain("base 9a94438");
+    const filter = rendered.getByRole("textbox", { name: "Filter files" });
+    expect(filter.getAttribute("placeholder")).toBe("Filter 76 files");
+    const filterRow = rendered.getByRole("tree").parentElement!.previousElementSibling!;
+    expect(filterRow.contains(filter)).toBe(true);
+    expect(filterRow.textContent).toContain("+3,133");
+    expect(filterRow.textContent).toContain("−4,256");
 
     const root = buildTree(NU_FILES);
     expect(rowPaths(rendered)).toEqual(visibleRows(root, initialExpanded(root, 40)).map((r) => r.node.path));
@@ -164,11 +173,25 @@ describe("Diff tree panel", () => {
       threadId: "thr_1",
       scope: { kind: "all", base: "origin/main" },
       path: "frontend/src/pages/SolutionPage.tsx",
+      previousPath: null,
+      changeKind: "modified",
+      mergeBaseRef: NU_TREE.outcome === "available" ? NU_TREE.mergeBaseRef : null,
     });
+    expect(diff.getAttribute("data-has-full-file-contents")).toBe("false");
     expect(row(rendered, "frontend/src/pages/SolutionPage.tsx").getAttribute("aria-selected")).toBe("true");
 
     fireEvent.click(row(rendered, "frontend/src/pages/SolutionPage.tsx"));
     expect(rendered.queryByTestId("bb-diff")).toBeNull();
+  });
+
+  it("hands the file's full sides to the diff so unchanged lines can be expanded", async () => {
+    const contents = { old: { path: "GLOSSARY.md", content: "" }, new: { path: "GLOSSARY.md", content: "x\n" } };
+    const rendered = await renderPanel(NU_TREE, { patch: ({ path }) => ({ ...patchFor(path), contents }) });
+    await treeOf(rendered);
+    fireEvent.click(rendered.getByRole("button", { name: "Expand all" }));
+    fireEvent.click(row(rendered, "frontend/src/pages/SolutionPage.tsx"));
+    const diff = await rendered.findByTestId("bb-diff");
+    expect(diff.getAttribute("data-has-full-file-contents")).toBe("true");
   });
 
   it("wraps long patch lines only after the toggle is pressed, and remembers the choice", async () => {
@@ -195,6 +218,57 @@ describe("Diff tree panel", () => {
     expect(again.getByRole("button", { name: "Wrap long lines" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("shows patches side by side only after the toggle is pressed, and remembers the choice", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+    });
+    const rendered = await renderPanel(NU_TREE, { patch: ({ path }) => patchFor(path) });
+    await treeOf(rendered);
+    fireEvent.click(rendered.getByRole("button", { name: "Expand all" }));
+    fireEvent.click(row(rendered, "frontend/src/pages/SolutionPage.tsx"));
+    expect((await rendered.findByTestId("bb-diff")).getAttribute("data-view")).toBe("unified");
+
+    const toggle = rendered.getByRole("button", { name: "Split diff view" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(rendered.getByTestId("bb-diff").getAttribute("data-view")).toBe("split");
+
+    cleanup();
+    const again = await renderPanel(NU_TREE, { patch: ({ path }) => patchFor(path) });
+    await treeOf(again);
+    expect(again.getByRole("button", { name: "Split diff view" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("reopens each thread's panel with the folders, patches and filter it was left with", async () => {
+    const patch: Handlers = { patch: ({ path }) => patchFor(path) };
+    const first = await renderPanel(NU_TREE, patch, "thr_1");
+    await treeOf(first);
+    fireEvent.click(row(first, "frontend/src"));
+    fireEvent.click(row(first, "frontend/src/pages"));
+    fireEvent.click(row(first, "frontend/src/pages/SolutionPage.tsx"));
+    await first.findByTestId("bb-diff");
+    fireEvent.change(first.getByRole("textbox", { name: "Filter files" }), { target: { value: "SolutionPage" } });
+
+    cleanup();
+    const other = await renderPanel(NU_TREE, patch, "thr_2");
+    await treeOf(other);
+    expect(other.getByRole("textbox", { name: "Filter files" })).toHaveProperty("value", "");
+    expect(row(other, "frontend/src").getAttribute("aria-expanded")).toBe("false");
+    expect(other.queryByTestId("bb-diff")).toBeNull();
+
+    cleanup();
+    const back = await renderPanel(NU_TREE, patch, "thr_1");
+    await treeOf(back);
+    const filter = back.getByRole("textbox", { name: "Filter files" });
+    expect(filter).toHaveProperty("value", "SolutionPage");
+    expect((await back.findByTestId("bb-diff")).getAttribute("data-path")).toBe("frontend/src/pages/SolutionPage.tsx");
+    fireEvent.change(filter, { target: { value: "" } });
+    expect(row(back, "frontend/src").getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("explains binary and too-large files instead of fetching their patch", async () => {
     const files = NU_FILES.map((file) =>
       file.path === "versions.json" ? { ...file, binary: true } : file.path === "GLOSSARY.md" ? { ...file, tooLarge: true } : file,
@@ -205,7 +279,7 @@ describe("Diff tree panel", () => {
     fireEvent.click(row(rendered, "versions.json"));
     fireEvent.click(row(rendered, "GLOSSARY.md"));
     expect(rendered.getByRole("group", { name: "Patch for versions.json" }).textContent).toContain("Binary file");
-    expect(rendered.getByRole("group", { name: "Patch for GLOSSARY.md" }).textContent).toContain("too large");
+    expect(rendered.getByRole("group", { name: "Patch for GLOSSARY.md" }).textContent).toContain("Too large");
     expect(rendered.inspection.rpcCalls.some((call) => call.method === "patch")).toBe(false);
   });
 
@@ -244,15 +318,15 @@ describe("Diff tree panel", () => {
   it("warns when bb capped the file list", async () => {
     const rendered = await renderPanel(TRUNCATED_TREE);
     await treeOf(rendered);
-    expect(rendered.getByRole("status").textContent).toBe(
-      "bb lists at most 500 changed files, so some are missing here, and the totals cover only these 500.",
-    );
+    expect(rendered.getByRole("status").textContent).toBe("Showing the first 500 files; totals cover only these.");
     expect(rendered.getByRole("button", { name: "Base branch: main" })).toBeTruthy();
   });
 
   it("shows the empty and not-available states, keeping the scope picker when there is a scope", async () => {
     let rendered = await renderPanel(available([], { scope: { kind: "uncommitted" } }));
-    expect((await rendered.findByText(/No changes/)).textContent).toBe("No changes · Uncommitted");
+    expect((await rendered.findByText(/No changes/)).textContent).toBe("No changes");
+    expect(rendered.getByRole("button", { name: "Scope: Uncommitted" })).toBeTruthy();
+    expect(rendered.queryByRole("button", { name: "Expand all" })).toBeNull();
     cleanup();
 
     rendered = await renderPanel({
@@ -332,14 +406,14 @@ describe("Diff tree panel", () => {
     await treeOf(rendered);
     fireEvent.keyDown(rendered.getByRole("button", { name: "Scope: All changes" }), { key: "Enter" });
     fireEvent.click(await rendered.findByRole("menuitemradio", { name: /Commits/ }));
-    await waitFor(() => expect(rendered.container.querySelector("[data-summary]")!.textContent).toContain("2 files"));
+    await waitFor(() => expect(rendered.getByRole("textbox", { name: "Filter files" }).getAttribute("placeholder")).toBe("Filter 2 files"));
     expect(rendered.inspection.rpcCalls.at(-1)).toEqual({
       method: "set_scope",
       input: { threadId: "thr_1", scope: { kind: "committed", base: "origin/main" } },
     });
 
     fireEvent.keyDown(rendered.getByRole("button", { name: "Scope: Commits" }), { key: "Enter" });
-    fireEvent.click(await rendered.findByRole("menuitem", { name: /Reset to this environment's default/ }));
+    fireEvent.click(await rendered.findByRole("menuitem", { name: /Reset to default/ }));
     await waitFor(() =>
       expect(rendered.inspection.rpcCalls.at(-1)).toEqual({ method: "set_scope", input: { threadId: "thr_1", scope: null } }),
     );

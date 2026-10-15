@@ -2,7 +2,7 @@ import type { PluginRpcTestHandlers } from "@get-bb/plugin-sdk/testing/app";
 import type { Category, ContextReport, CourseChange, Meter, rpcContract, Turn } from "../../src/contract";
 
 function entry(id: string, label: string, tokens: number, detail: string | null = null, turnIndex: number | null = null) {
-  return { id, label, detail, tokens, turnIndex, children: [] };
+  return { id, label, detail, tokens, turnIndex, count: 1, children: [] };
 }
 
 /** Shaped after cc-context-with-snapshot.json (Claude Code, 200k window, autocompact at 167k). */
@@ -31,6 +31,7 @@ export const CATEGORIES: Category[] = [
         detail: null,
         tokens: 5_100,
         turnIndex: null,
+        count: 2,
         children: [
           { id: "r-read-1", label: "Read", detail: "/tmp/wt-demo/skills/show-me/SKILL.md", tokens: 4_100, turnIndex: 2 },
           { id: "r-read-2", label: "Read", detail: "/tmp/wt-demo/README.md", tokens: 1_000, turnIndex: 1 },
@@ -40,9 +41,10 @@ export const CATEGORIES: Category[] = [
       {
         id: "r-edit",
         label: "edit",
-        detail: "1×",
+        detail: null,
         tokens: 28,
         turnIndex: null,
+        count: 1,
         children: [{ id: "r-edit-1", label: "edit", detail: "/tmp/wt-demo/app.ts", tokens: 28, turnIndex: 2 }],
       },
     ],

@@ -124,6 +124,8 @@ describe("composeReport", () => {
     const bash = results?.entries.find((entry) => entry.label === "bash");
     expect(bash?.children.length).toBeGreaterThan(1);
     expect(bash?.children.length).toBeLessThanOrEqual(10);
+    expect(bash?.count).toBeGreaterThanOrEqual(bash?.children.length ?? 0);
+    expect(bash?.detail).toBeNull();
     expect(bash?.tokens).toBeGreaterThanOrEqual(bash?.children[0]?.tokens ?? 0);
     expect(report.window.basis).toBe("estimated");
   });

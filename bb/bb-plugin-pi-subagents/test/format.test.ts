@@ -38,13 +38,17 @@ describe("duration", () => {
 });
 
 describe("kTokens", () => {
-  it("shows thousands with one decimal and millions likewise", () => {
-    expect(kTokens(999)).toBe("999");
+  it("shows token counts as Claude does, with one decimal at most", () => {
+    expect(kTokens(916)).toBe("916");
     expect(kTokens(1_000)).toBe("1k");
+    expect(kTokens(4_870)).toBe("4.9k");
     expect(kTokens(162_345)).toBe("162.3k");
     expect(kTokens(200_000)).toBe("200k");
     expect(kTokens(999_960)).toBe("1M");
     expect(kTokens(1_250_000)).toBe("1.3M");
+  });
+
+  it("shows a dash for an unknown count", () => {
     expect(kTokens(null)).toBe("–");
   });
 });

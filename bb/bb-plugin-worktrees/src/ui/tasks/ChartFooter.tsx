@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Hint, PanelInput, RowButton } from "../../kit";
 import type { Modifiers } from "./useLaunch";
 
 export function ChartFooter({ busy, onChart }: { busy: string | null; onChart: (idea: string, event: Modifiers) => void }) {
@@ -10,23 +9,21 @@ export function ChartFooter({ busy, onChart }: { busy: string | null; onChart: (
     if (trimmed !== "") onChart(trimmed, event);
   };
   return (
-    <section className="grid gap-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">Chart a new map</h3>
-      <div className="flex items-center gap-2">
-        <Input
-          value={idea}
-          onChange={(event) => setIdea(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") submit(event);
-          }}
-          placeholder="The idea, in a line or two"
-          className="h-8"
-          aria-label="Idea for a new map"
-        />
-        <Button size="sm" variant="outline" disabled={busy !== null || idea.trim() === ""} onClick={submit}>
+    <section className="flex items-center gap-1.5">
+      <PanelInput
+        value={idea}
+        onChange={(event) => setIdea(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") submit(event);
+        }}
+        placeholder="Chart a new map: the idea in a line or two"
+        aria-label="Idea for a new map"
+      />
+      <Hint label="⌘-click to start without leaving">
+        <RowButton className="h-6.5" disabled={busy !== null || idea.trim() === ""} onClick={submit}>
           {busy === "chart" ? "Starting…" : "Chart"}
-        </Button>
-      </div>
+        </RowButton>
+      </Hint>
     </section>
   );
 }

@@ -2,15 +2,17 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Category, Entry } from "../contract";
-import { ActionRow, Chevron, Swatch } from "../kit";
-import { CATEGORY_FILL, formatTokens, percent } from "./format";
+import { ActionRow, Chevron, formatTokens, Swatch } from "../kit";
+import { CATEGORY_FILL, percent } from "./format";
 
 type CategoryEntry = Category["entries"][number];
 
-/** Every row shares these tracks so the token and share columns line up across lists. */
-const GRID = "grid h-7 min-w-0 grid-cols-[0.75rem_minmax(0,1fr)_4rem_3rem] items-center gap-x-2 px-3 text-sm";
+/** Every row shares these tracks so the swatch, name, token and share columns line up across lists. */
+export const GRID = "grid grid-cols-[1.75rem_minmax(0,1fr)_3rem_2.5rem] items-center gap-x-2 [&_[data-icon-root]]:size-3";
+export const STATIC_ROW = "mx-1.5 min-w-0 rounded-md px-1.5";
+const LEGEND = `${GRID} h-5.5`;
 
-function Num({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+export function Num({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
   return <span className={cn("text-right text-xs tabular-nums", strong ? "text-foreground" : "text-muted-foreground")}>{children}</span>;
 }
 
@@ -32,7 +34,7 @@ function TurnRef({ entry, onSelectTurn }: { entry: Entry; onSelectTurn: (turnInd
       variant="ghost"
       onClick={() => onSelectTurn(turnIndex)}
       aria-label={`Show turn ${turnIndex}`}
-      className="ml-auto h-5 shrink-0 px-1 text-xs font-normal tabular-nums text-subtle-foreground"
+      className="ml-auto h-4.5 shrink-0 rounded-sm px-1 text-xs font-normal tabular-nums text-subtle-foreground"
     >
       #{turnIndex}
     </Button>
@@ -46,18 +48,18 @@ function fullName(entry: Entry): string {
 function EntryLine({
   entry,
   label,
-  depth,
+  nested,
   onSelectTurn,
 }: {
   entry: Entry;
   label: string | null;
-  depth: number;
+  nested: boolean;
   onSelectTurn: (turnIndex: number) => void;
 }) {
   return (
-    <div className={GRID} title={fullName(entry)} data-entry>
-      <span className={cn("col-start-2 flex min-w-0 items-center gap-2", depth > 0 ? "pl-11" : "pl-5.5")}>
-        {label === null ? null : <span className="min-w-0 max-w-[50%] shrink-0 truncate text-foreground">{label}</span>}
+    <div className={cn(LEGEND, STATIC_ROW, "text-xs")} title={fullName(entry)} data-entry>
+      <span className={cn("col-start-2 flex min-w-0 items-center gap-2", nested && "pl-3")}>
+        {label === null ? null : <span className="min-w-0 max-w-1/2 shrink-0 truncate text-muted-foreground">{label}</span>}
         {label === null && !entry.detail ? (
           <span className="shrink-0 text-muted-foreground">{entry.label}</span>
         ) : (
@@ -72,27 +74,34 @@ function EntryLine({
 
 function EntryRow({ entry, onSelectTurn }: { entry: CategoryEntry; onSelectTurn: (turnIndex: number) => void }) {
   const [open, setOpen] = useState(false);
-  if (entry.children.length === 0) return <EntryLine entry={entry} label={entry.label} depth={0} onSelectTurn={onSelectTurn} />;
+  if (entry.children.length === 0) return <EntryLine entry={entry} label={entry.label} nested={false} onSelectTurn={onSelectTurn} />;
   if (entry.children.length === 1) {
     const only = entry.children[0]!;
-    return <EntryLine entry={{ ...only, tokens: entry.tokens }} label={entry.label} depth={0} onSelectTurn={onSelectTurn} />;
+    return <EntryLine entry={{ ...only, tokens: entry.tokens }} label={entry.label} nested={false} onSelectTurn={onSelectTurn} />;
   }
   return (
     <div>
-      <ActionRow aria-expanded={open} onClick={() => setOpen((value) => !value)} className={GRID}>
-        <span className="col-start-2 flex min-w-0 items-center gap-2">
+      <ActionRow aria-expanded={open} onClick={() => setOpen((value) => !value)} className={cn(LEGEND, "text-xs")}>
+        <span className="flex justify-end">
           <Chevron open={open} />
-          <span className="min-w-0 max-w-[50%] shrink-0 truncate text-muted-foreground">{entry.label}</span>
+        </span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 max-w-1/2 shrink-0 truncate text-muted-foreground">{entry.label}</span>
           <Detail detail={entry.detail} />
         </span>
         <Num>{formatTokens(entry.tokens)}</Num>
-        <Num>{entry.children.length}</Num>
+        <Num>{entry.count}</Num>
       </ActionRow>
       {open ? (
         <div role="group" aria-label={`${entry.label} items`}>
           {entry.children.map((child) => (
-            <EntryLine key={child.id} entry={child} label={null} depth={1} onSelectTurn={onSelectTurn} />
+            <EntryLine key={child.id} entry={child} label={null} nested onSelectTurn={onSelectTurn} />
           ))}
+          {entry.count > entry.children.length ? (
+            <div className={cn(LEGEND, STATIC_ROW, "text-xs text-subtle-foreground")}>
+              <span className="col-start-2 pl-3">{entry.count - entry.children.length} more</span>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -138,11 +147,13 @@ function CategoryRow({
   const expandable = category.entries.length > 0;
   const cells = (
     <>
-      <Swatch className={cn(CATEGORY_FILL[category.id], category.id === "free" && "border border-border")} />
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex items-center gap-1.5">
+        <span className="flex size-3 shrink-0 items-center justify-center">{expandable ? <Chevron open={open} /> : null}</span>
+        <Swatch className={CATEGORY_FILL[category.id]} />
+      </span>
+      <span className="flex min-w-0 items-baseline gap-1.5">
         <span className="min-w-0 truncate text-foreground">{category.label}</span>
         {hint === undefined ? null : <span className="shrink-0 text-xs text-subtle-foreground">{hint.short}</span>}
-        {expandable ? <Chevron open={open} className="size-3" /> : null}
       </span>
       <Num>{formatTokens(category.tokens)}</Num>
       <Num strong>{share ?? "—"}</Num>
@@ -151,11 +162,11 @@ function CategoryRow({
   return (
     <li title={categoryTitle(category, share)}>
       {expandable ? (
-        <ActionRow aria-expanded={open} onClick={() => setOpen((value) => !value)} className={GRID}>
+        <ActionRow aria-expanded={open} onClick={() => setOpen((value) => !value)} className={LEGEND}>
           {cells}
         </ActionRow>
       ) : (
-        <div className={GRID}>{cells}</div>
+        <div className={cn(LEGEND, STATIC_ROW, "text-sm")}>{cells}</div>
       )}
       {open ? (
         <div role="group" aria-label={`${category.label} entries`} className="pb-1">

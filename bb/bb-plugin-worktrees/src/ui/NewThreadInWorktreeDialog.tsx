@@ -53,16 +53,13 @@ export function NewThreadInWorktreeDialog({
           <DialogDescription>Starts a thread in this worktree's existing checkout.</DialogDescription>
         </DialogHeader>
         {/* The composer cannot show a worktree path in its environment chips, and has no prop to hide them. */}
-        <div className="flex items-start gap-2.5 rounded-md bg-surface-recessed px-3 py-2 text-sm">
-          <Icon name="GitBranch" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="flex items-start gap-2 rounded-md bg-surface-recessed px-2.5 py-1.5 text-xs">
+          <Icon name="GitBranch" className="mt-px size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{group.label}</div>
-            <div className="truncate font-mono text-xs text-subtle-foreground" title={path}>
+            <div className="truncate font-mono text-xs text-muted-foreground" title={path}>
               {formatHomePathForDisplay(path)}
             </div>
-            <div className="mt-1 text-xs text-muted-foreground">
-              The project, environment and branch pickers under the prompt don't apply: the thread always runs here.
-            </div>
+            <div className="text-subtle-foreground">The project, environment and branch pickers below don't apply.</div>
           </div>
         </div>
         <div className="min-w-0">

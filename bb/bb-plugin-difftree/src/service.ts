@@ -3,6 +3,7 @@ import type {
   BranchesInput,
   BranchesResult,
   ChangedFile,
+  FullContents,
   PatchInput,
   PatchResult,
   Scope,
@@ -18,6 +19,11 @@ export type EnvironmentStatusResult = Result<"status">;
 export type EnvironmentDiffBranchesResult = Result<"diffBranches">;
 export type EnvironmentDiffFilesResult = Result<"diffFiles">;
 export type EnvironmentDiffPatchResult = Result<"diffPatch">;
+export type EnvironmentDiffFileResult = Result<"diffFile">;
+export type DiffFileQuery = { path: string; side: "old" | "new" } & (
+  | { target: "uncommitted" }
+  | { target: "all" | "branch_committed"; mergeBaseRef: string }
+);
 
 export interface DiffSdk {
   environmentIdOf(threadId: string): Promise<string | null>;
@@ -25,6 +31,7 @@ export interface DiffSdk {
   branches(environmentId: string, query?: string): Promise<EnvironmentDiffBranchesResult>;
   files(environmentId: string, target: DiffTarget): Promise<EnvironmentDiffFilesResult>;
   patches(environmentId: string, target: DiffTarget, paths: string[]): Promise<EnvironmentDiffPatchResult>;
+  fileSide(environmentId: string, query: DiffFileQuery): Promise<EnvironmentDiffFileResult>;
 }
 
 export interface ScopeStore {
@@ -65,6 +72,9 @@ function namingBase(scope: Scope, message: string): string {
   if (base === null || message.includes(base)) return message;
   return `Could not diff against ${base}: ${message}`;
 }
+
+/** A large file's full text is not worth shipping just to offer expansion. */
+export const MAX_CONTENT_BYTES = 1_000_000;
 
 export function createDiffService(sdk: DiffSdk, store: ScopeStore): DiffService {
   type Resolved = { ok: true; environmentId: string } | { ok: false; result: Unresolved };
@@ -158,16 +168,40 @@ export function createDiffService(sdk: DiffSdk, store: ScopeStore): DiffService 
     };
   }
 
+  async function side(environmentId: string, input: PatchInput, which: "old" | "new"): Promise<string | null> {
+    const path = which === "old" ? (input.previousPath ?? input.path) : input.path;
+    if (which === "old" && input.changeKind === "added") return "";
+    if (which === "new" && input.changeKind === "deleted") return "";
+    const target = toTarget(input.scope).target;
+    let query: DiffFileQuery;
+    if (target === "uncommitted") query = { target, path, side: which };
+    else if (input.mergeBaseRef) query = { target, mergeBaseRef: input.mergeBaseRef, path, side: which };
+    else return null;
+    const file = await sdk.fileSide(environmentId, query);
+    if (file.contentEncoding !== "utf8" || file.sizeBytes > MAX_CONTENT_BYTES) return null;
+    return file.content;
+  }
+
+  async function fullContents(environmentId: string, input: PatchInput): Promise<FullContents | null> {
+    if (input.changeKind === undefined) return null;
+    const [old, current] = await Promise.all([side(environmentId, input, "old"), side(environmentId, input, "new")]);
+    if (old === null || current === null) return null;
+    return { old: { path: input.previousPath ?? input.path, content: old }, new: { path: input.path, content: current } };
+  }
+
   async function patch(input: PatchInput): Promise<PatchResult> {
     const { path } = input;
     const resolved = await resolveEnvironment(input.threadId, input.scope);
     if (!resolved.ok) return { outcome: "unavailable", path, message: resolved.result.message };
     try {
-      const result = await sdk.patches(resolved.environmentId, toTarget(input.scope), [path]);
+      const [result, contents] = await Promise.all([
+        sdk.patches(resolved.environmentId, toTarget(input.scope), [path]),
+        fullContents(resolved.environmentId, input).catch(() => null),
+      ]);
       if (result.outcome !== "available") return { outcome: "unavailable", path, message: failureMessage(result) };
       const found = result.patches.find((entry) => entry.path === path);
       if (found === undefined) return { outcome: "unavailable", path, message: `No patch for ${path}.` };
-      return { outcome: "available", path, patch: found.patch, truncated: found.truncated };
+      return { outcome: "available", path, patch: found.patch, truncated: found.truncated, contents: found.truncated ? null : contents };
     } catch (cause) {
       return { outcome: "unavailable", path, message: namingBase(input.scope, errorMessage(cause)) };
     }

@@ -7,7 +7,7 @@ import { SectionLabel } from "./text";
 
 /** `as="ul"` makes it a list; its cards then sit in `<li>`s. */
 export function CardStack({ children, as: Tag = "div", className }: { children: ReactNode; as?: "div" | "ul"; className?: string }) {
-  return <Tag className={cn("flex flex-col gap-2 p-3", className)}>{children}</Tag>;
+  return <Tag className={cn("flex flex-col gap-1.5 px-3 py-2", className)}>{children}</Tag>;
 }
 
 /** A filled, borderless card; `relative` so a `RowOpen` title can stretch over it. */
@@ -15,7 +15,7 @@ export function Card({ label, children, interactive = false, className }: { labe
   return (
     <article
       aria-label={label}
-      className={cn("relative flex min-w-0 flex-col gap-1 rounded-xl bg-muted/40 px-4 py-3 text-xs", interactive && "hover:bg-muted/70", className)}
+      className={cn("relative flex min-w-0 flex-col gap-0.5 rounded-lg bg-muted/40 px-3 py-2 text-xs", interactive && "hover:bg-muted", className)}
     >
       {children}
     </article>
@@ -24,15 +24,15 @@ export function Card({ label, children, interactive = false, className }: { labe
 
 export function CardHeader({ title, aside }: { title: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-baseline gap-3">
+    <div className="flex h-5 min-w-0 items-center gap-3">
       <span className="min-w-0 flex-1 truncate text-sm text-foreground">{title}</span>
-      {aside === undefined || aside === null ? null : <span className="shrink-0 tabular-nums text-muted-foreground">{aside}</span>}
+      {aside === undefined || aside === null ? null : <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">{aside}</span>}
     </div>
   );
 }
 
 export function CardText({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-muted-foreground", className)}>{children}</p>;
+  return <p className={cn("line-clamp-2 text-muted-foreground", className)}>{children}</p>;
 }
 
 export function CardSection({
@@ -49,7 +49,7 @@ export function CardSection({
   "aria-label"?: string;
 }) {
   return (
-    <section aria-label={ariaLabel} className="mt-3 min-w-0">
+    <section aria-label={ariaLabel} className="mt-2 min-w-0">
       {typeof label === "string" || typeof label === "number" ? (
         <SectionLabel inset={false} aside={aside} className={className}>
           {label}
@@ -64,7 +64,6 @@ export function CardSection({
 
 function tickFill(status: Status): string {
   if (status === "done") return "bg-foreground/20";
-  if (status === "idle") return "bg-muted";
   return STATUS[status].dot;
 }
 

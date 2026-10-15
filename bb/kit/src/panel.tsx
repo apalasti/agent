@@ -1,7 +1,9 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Hint } from "./menus";
 import { Spinner } from "./status";
 import { LinkButton, SectionLabel } from "./text";
 
@@ -19,15 +21,13 @@ export function PanelState({
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center text-sm text-muted-foreground"
+      className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground"
     >
       {kind === "loading" ? <Spinner /> : null}
       {title ? <p className="font-medium text-foreground">{title}</p> : null}
       {children ? <p className={kind === "error" ? "text-destructive-text" : undefined}>{children}</p> : null}
       {kind === "error" && onRetry ? (
-        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-          Retry
-        </Button>
+        <RowButton onClick={onRetry}>Retry</RowButton>
       ) : null}
     </div>
   );
@@ -35,7 +35,7 @@ export function PanelState({
 
 export function InlineNote({ children, className, role }: { children: ReactNode; className?: string; role?: "alert" | "status" }) {
   return (
-    <p role={role} className={cn("px-3 py-2 text-xs text-muted-foreground", className)}>
+    <p role={role} className={cn("px-3 py-1.5 text-xs text-muted-foreground", className)}>
       {children}
     </p>
   );
@@ -75,30 +75,32 @@ export function Callout({
 }
 
 export function PanelToolbar({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex h-10 shrink-0 items-center gap-1 border-b border-border-hairline px-2", className)}>{children}</div>;
+  return <div className={cn("flex h-9 shrink-0 items-center gap-1 border-b border-border-hairline px-1.5", className)}>{children}</div>;
 }
 
 export const ToolbarButton = forwardRef<
   HTMLButtonElement,
   { icon: string; label: string; pressed?: boolean; spinning?: boolean } & Omit<ComponentPropsWithoutRef<typeof Button>, "children">
 >(({ icon, label, pressed, spinning, className, ...props }, ref) => (
-  <Button
-    ref={ref}
-    type="button"
-    variant="ghost"
-    size="icon"
-    aria-label={label}
-    aria-pressed={pressed}
-    className={cn("size-7 shrink-0 text-muted-foreground [&_[data-icon-root]]:size-3.5", className)}
-    {...props}
-  >
-    <Icon name={spinning ? "Loading" : icon} aria-hidden className={spinning ? "animate-spin motion-reduce:animate-none" : undefined} />
-  </Button>
+  <Hint label={label}>
+    <Button
+      ref={ref}
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      aria-pressed={pressed}
+      className={cn("size-6.5 shrink-0 text-muted-foreground [&_[data-icon-root]]:size-3.5", className)}
+      {...props}
+    >
+      <Icon name={spinning ? "Loading" : icon} aria-hidden className={spinning ? "animate-spin motion-reduce:animate-none" : undefined} />
+    </Button>
+  </Hint>
 ));
 ToolbarButton.displayName = "ToolbarButton";
 
 export function PanelFooter({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex shrink-0 flex-wrap items-center gap-2 border-t border-border-hairline px-3 py-2", className)}>{children}</div>;
+  return <div className={cn("flex shrink-0 flex-wrap items-center gap-1.5 border-t border-border-hairline px-3 py-1.5", className)}>{children}</div>;
 }
 
 export function SubViewHeader({ title, onBack }: { title: ReactNode; onBack: () => void }) {
@@ -128,7 +130,14 @@ export function Group({
   "aria-label"?: string;
 }) {
   return (
-    <section aria-label={ariaLabel} className={cn("border-t border-border-hairline pb-1 first:border-t-0", !label && "pt-1", className)}>
+    <section
+      aria-label={ariaLabel}
+      className={cn(
+        "relative pb-1 before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-border-hairline first:before:hidden",
+        !label && "pt-1",
+        className,
+      )}
+    >
       {label ? <SectionLabel aside={aside}>{label}</SectionLabel> : null}
       {children}
     </section>
@@ -139,7 +148,7 @@ export function CodeWell({ children, tone = "default", className }: { children: 
   return (
     <pre
       className={cn(
-        "max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md px-2.5 py-2 font-mono text-xs leading-relaxed",
+        "max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md px-2.5 py-2 font-mono text-xs leading-normal",
         tone === "error" ? "bg-surface-destructive text-destructive-text" : "bg-surface-recessed",
         tone === "muted" && "text-muted-foreground",
         tone === "default" && "text-foreground",
@@ -178,7 +187,7 @@ export function Meter({
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={total}
-        className={cn("flex w-full overflow-hidden rounded-full bg-muted", size === "lg" ? "h-3" : "h-1.5")}
+        className={cn("flex w-full overflow-hidden rounded-full bg-muted", size === "lg" ? "h-2" : "h-1")}
       >
         {segments.map((segment, index) => (
           <div key={index} title={segment.label} className={cn("h-full shrink-0", segment.className)} style={{ width: share(segment.value) }} />
@@ -187,7 +196,7 @@ export function Meter({
       {tick ? (
         <div
           title={tick.label}
-          className={cn("absolute w-0.5 -translate-x-1/2 rounded-full bg-foreground", size === "lg" ? "-top-1 h-5" : "-top-0.5 h-2.5")}
+          className={cn("absolute w-0.5 -translate-x-1/2 rounded-full bg-foreground", size === "lg" ? "-top-1 h-4" : "-top-0.75 h-2.5")}
           style={{ left: share(tick.value) }}
         />
       ) : null}
@@ -209,8 +218,33 @@ export const HeaderPill = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef
 ));
 HeaderPill.displayName = "HeaderPill";
 
-/** Outline action sized to sit inside an h-7 row; the vendored size=sm is 32px. */
+/** Outline action at `h-6` for bars and footers (`h-5.5` inside a 24px row); the vendored size=sm is 32px. */
 export const RowButton = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<typeof Button>>(({ className, ...props }, ref) => (
-  <Button ref={ref} type="button" variant="outline" size="sm" className={cn("h-6.5 px-2 text-xs", className)} {...props} />
+  <Button ref={ref} type="button" variant="outline" size="sm" className={cn("h-6 gap-1 px-2 text-xs [&_[data-icon-root]]:size-3.5", className)} {...props} />
 ));
 RowButton.displayName = "RowButton";
+
+/** A borderless text field for panel toolbars and footers; dialogs keep the outlined vendored Input. */
+export const PanelInput = forwardRef<HTMLInputElement, { icon?: string } & ComponentPropsWithoutRef<typeof Input>>(
+  ({ icon, className, ...props }, ref) => {
+    const input = (
+      <Input
+        ref={ref}
+        className={cn(
+          "h-6.5 border-transparent bg-muted/60 px-2 text-sm placeholder:text-subtle-foreground hover:bg-muted focus-visible:border-input focus-visible:bg-background focus-visible:ring-0",
+          icon && "pl-6.5",
+          className,
+        )}
+        {...props}
+      />
+    );
+    if (!icon) return input;
+    return (
+      <div className="relative min-w-0 flex-1">
+        <Icon name={icon} aria-hidden className="pointer-events-none absolute left-1.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle-foreground" />
+        {input}
+      </div>
+    );
+  },
+);
+PanelInput.displayName = "PanelInput";

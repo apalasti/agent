@@ -8,7 +8,7 @@ for plugin in "$here"/../bb-plugin-*/; do
   rm -rf "$plugin/src/kit"
   mkdir -p "$plugin/src/kit"
   cp "$here"/src/*.ts* "$plugin/src/kit/"
-  for dep in button icon dropdown-menu menu-item-hover tooltip; do
+  for dep in button icon input dropdown-menu menu-item-hover tooltip; do
     [ -e "$plugin/components/ui/$dep.tsx" ] || cp "$donor/$dep.tsx" "$plugin/components/ui/"
   done
 done

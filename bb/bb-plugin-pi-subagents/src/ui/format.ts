@@ -1,3 +1,5 @@
+import { formatTokens } from "../kit";
+
 export function duration(ms: number | null): string {
   if (ms === null || ms < 0) return "–";
   const s = Math.round(ms / 1000);
@@ -11,10 +13,7 @@ export function elapsed(startedAt: number | null, endedAt: number | null, now: n
 }
 
 export function kTokens(n: number | null): string {
-  if (n === null) return "–";
-  if (n < 1000) return String(n);
-  const k = Math.round(n / 100) / 10;
-  return k < 1000 ? `${k}k` : `${Math.round(n / 100_000) / 10}M`;
+  return n === null ? "–" : formatTokens(n);
 }
 
 export function clock(at: number): string {

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
-import { Meter, type MeterSegment } from "../kit";
+import { formatTokens, Meter, type MeterSegment } from "../kit";
 import type { Segment } from "../contract";
-import { CATEGORY_FILL, formatTokens } from "./format";
+import { CATEGORY_FILL } from "./format";
 
 /** Used segments fill from the left; the reserved buffer sits at the right end, where the window runs out. Without a known window the bar shows composition only, dimmed. */
 export function MeterBar({

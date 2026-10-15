@@ -1,7 +1,7 @@
 import { Fragment, useMemo } from "react";
 import { experimental_ProviderModelPicker as ProviderModelPicker, useBbNavigate, type PluginThreadPanelProps } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
-import { CardStack, Mono, PanelBody, PanelFooter, PanelState, PanelToolbar, StatusDot } from "../../kit";
+import { CardStack, Hint, Mono, PanelBody, PanelFooter, PanelState, PanelToolbar, StatusDot, Words } from "../../kit";
 import { useScratchView, useTasksExpanded, useThreadWorktree, useWorktreesRpc } from "../data";
 import { BatchCard } from "./BatchCard";
 import { ChartFooter } from "./ChartFooter";
@@ -13,7 +13,7 @@ import { needsPiWarning, useLaunch, type Modifiers } from "./useLaunch";
 
 type Worktree = { projectId: string; path: string; label: string };
 
-const LEGEND_ORDER: readonly TaskState[] = ["running", "ready", "blocked", "done"];
+const LEGEND_ORDER: readonly TaskState[] = ["running", "ready", "blocked"];
 
 export function TasksPanel({ threadId }: PluginThreadPanelProps) {
   const located = useThreadWorktree(threadId);
@@ -38,6 +38,8 @@ function WorktreeTasks({ projectId, path, label }: Worktree) {
     return view?.efforts.map((effort) => effortModel(effort, live)) ?? [];
   }, [view]);
   const counts = legend(models);
+  const openIssues = models.reduce((sum, model) => sum + model.batch.open.length, 0);
+  const handoffs = models.filter((model) => model.handoffReady).length;
   const target = { projectId, path };
 
   const run = (row: TaskRow, event: Modifiers) =>
@@ -55,20 +57,22 @@ function WorktreeTasks({ projectId, path, label }: Worktree) {
 
   return (
     <div className="flex h-full min-h-0 flex-col text-sm">
-      <PanelToolbar className="gap-2 px-3">
+      <PanelToolbar className="gap-3 px-3">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-muted-foreground" title={path}>
           <Icon name="GitBranch" className="size-3.5 shrink-0" aria-hidden="true" />
           <Mono className="min-w-0 truncate">{label}</Mono>
         </span>
         {models.length > 0 ? (
-          <span className="flex shrink-0 gap-2 text-xs tabular-nums text-subtle-foreground">
-            {LEGEND_ORDER.map((state) => (
+          <Words className="shrink-0 flex-nowrap text-xs">
+            {LEGEND_ORDER.filter((state) => counts[state] > 0).map((state) => (
               <span key={state} className="flex items-center gap-1">
                 <StatusDot status={STATE_STATUS[state]} />
                 {counts[state]} {STATE_LABEL[state].toLowerCase()}
               </span>
             ))}
-          </span>
+            {openIssues > 0 ? <span>{openIssues} open</span> : null}
+            {handoffs > 0 ? <span>{handoffs} to hand off</span> : null}
+          </Words>
         ) : null}
       </PanelToolbar>
 
@@ -109,21 +113,26 @@ function WorktreeTasks({ projectId, path, label }: Worktree) {
         )}
       </PanelBody>
 
-      <PanelFooter className="flex-col flex-nowrap items-stretch gap-3">
+      <PanelFooter className="flex-col flex-nowrap items-stretch gap-1">
         <ChartFooter busy={busy} onChart={chart} />
-        <div className="flex items-start justify-between gap-2">
-          {agent !== null ? (
-            <div className="grid gap-1">
-              <ProviderModelPicker value={agent} onChange={setAgent} disabled={busy !== null} />
-              {needsPiWarning(view, agent.providerId) ? (
-                <p className="text-xs text-muted-foreground">Orchestration uses pi subagents; other providers can't run them.</p>
-              ) : null}
-            </div>
-          ) : (
-            <span />
-          )}
-          <span className="shrink-0 text-xs text-muted-foreground">⌘-click to start without leaving</span>
-        </div>
+        {agent !== null ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <ProviderModelPicker
+              value={agent}
+              onChange={setAgent}
+              disabled={busy !== null}
+              className="-ml-1 h-6 text-xs font-normal [&_[data-icon-root]]:size-3.5"
+            />
+            {needsPiWarning(view, agent.providerId) ? (
+              <Hint label="Orchestration uses pi subagents; other providers can't run them.">
+                <span tabIndex={0} className="ml-auto flex min-w-0 items-center gap-1 text-xs text-warning-text">
+                  <Icon name="AlertTriangle" aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="truncate">Orchestration needs pi</span>
+                </span>
+              </Hint>
+            ) : null}
+          </div>
+        ) : null}
       </PanelFooter>
     </div>
   );

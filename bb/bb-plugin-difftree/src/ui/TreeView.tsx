@@ -1,9 +1,11 @@
-import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 import type { ChangedFile, Scope } from "../contract";
+import { InlineNote } from "../kit";
 import { allDirPaths, buildTree, filterFiles, initialExpanded, visibleRows, type DirNode, type TreeNode } from "../tree";
 import { FilePatch } from "./FilePatch";
 import { statsWidths } from "./Stats";
+import { loadThreadView, saveThreadView } from "./threadView";
 import { TreeRow } from "./TreeRow";
 
 export const INITIAL_ROW_BUDGET = 40;
@@ -22,8 +24,12 @@ function toggled(set: ReadonlySet<string>, path: string): Set<string> {
 }
 
 /** Expansion follows `initialExpanded` until the user opens or closes a folder; while filtering, every matching folder is open unless closed. */
-function useExpansion(fullRoot: DirNode, root: DirNode, query: string) {
-  const [chosen, setChosen] = useState<Set<string> | null>(null);
+function useExpansion(threadId: string, fullRoot: DirNode, root: DirNode, query: string) {
+  const [chosen, setChosen] = useState<Set<string> | null>(() => {
+    const { expanded } = loadThreadView(threadId);
+    return expanded === null ? null : new Set(expanded);
+  });
+  useEffect(() => saveThreadView(threadId, { expanded: chosen === null ? null : [...chosen] }), [threadId, chosen]);
   const [closedWhileFiltering, setClosedWhileFiltering] = useState<{ query: string; paths: Set<string> }>({
     query: "",
     paths: new Set(),
@@ -64,27 +70,32 @@ export function TreeView({
   threadId,
   environmentId,
   scope,
+  mergeBaseRef,
   files,
   query,
   wrap,
+  split,
   controllerRef,
 }: {
   threadId: string;
   environmentId: string;
   scope: Scope;
+  mergeBaseRef: string | null;
   files: readonly ChangedFile[];
   query: string;
   wrap: boolean;
+  split: boolean;
   controllerRef: { current: TreeController | null };
 }) {
   const navigate = useBbNavigate();
   const fullRoot = useMemo(() => buildTree(files), [files]);
   const root = useMemo(() => (query.trim() === "" ? fullRoot : buildTree(filterFiles(files, query))), [files, fullRoot, query]);
-  const expansion = useExpansion(fullRoot, root, query);
+  const expansion = useExpansion(threadId, fullRoot, root, query);
   const rows = useMemo(() => visibleRows(root, expansion.expanded), [root, expansion.expanded]);
   const widths = statsWidths(fullRoot.additions, fullRoot.deletions);
 
-  const [openPatches, setOpenPatches] = useState<Set<string>>(new Set());
+  const [openPatches, setOpenPatches] = useState(() => new Set(loadThreadView(threadId).openPatches));
+  useEffect(() => saveThreadView(threadId, { openPatches: [...openPatches] }), [threadId, openPatches]);
   const [focusedPath, setFocusedPath] = useState<string | null>(null);
   const rowElements = useRef(new Map<string, HTMLDivElement>());
 
@@ -155,7 +166,7 @@ export function TreeView({
   };
 
   if (rows.length === 0) {
-    return <p className="px-3 py-4 text-xs text-muted-foreground">No changed file matches “{query.trim()}”.</p>;
+    return <InlineNote>No changed file matches “{query.trim()}”.</InlineNote>;
   }
 
   return (
@@ -189,7 +200,15 @@ export function TreeView({
           return (
             <div key={`${node.kind}:${node.path}`}>
               {row}
-              <FilePatch threadId={threadId} scope={scope} file={node.file} wrap={wrap} />
+              <FilePatch
+                threadId={threadId}
+                scope={scope}
+                mergeBaseRef={mergeBaseRef}
+                file={node.file}
+                wrap={wrap}
+                split={split}
+                onOpenFile={canOpen ? () => openFile(node) : null}
+              />
             </div>
           );
         }

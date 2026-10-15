@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import type { CategoryId } from "./contract";
 import { contentText, estimateContent, estimateTokens, oneLine, withoutSenderHeader } from "./estimate";
 import { attributeMeasured, type CallUsage } from "./measure";
@@ -58,6 +59,8 @@ const asCount = (value: unknown) => (typeof value === "number" && Number.isFinit
 
 const DETAIL_MAX = 80;
 const COMMAND_MAX = 60;
+const LEADING_CD = /^\s*cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*(?:&&|;)\s*/;
+const HOME = `${homedir()}/`;
 const PATH_TOOLS = new Set(["read", "edit", "write", "multiedit", "notebookedit"]);
 const PATTERN_TOOLS = new Set(["grep", "find", "glob"]);
 const FALLBACK_KEYS = ["path", "file_path", "pattern", "command", "url", "query", "description", "skill", "prompt"];
@@ -83,7 +86,8 @@ export function toolSubject(name: string, args: unknown): string | null {
   else if (PATTERN_TOOLS.has(tool)) subject = pick("pattern", "glob");
   else subject = pick(...FALLBACK_KEYS);
   if (subject === null) return null;
-  return oneLine(subject, tool === "bash" ? COMMAND_MAX : DETAIL_MAX);
+  if (tool === "bash") subject = subject.replace(LEADING_CD, "") || subject;
+  return oneLine(subject.replaceAll(HOME, "~/"), tool === "bash" ? COMMAND_MAX : DETAIL_MAX);
 }
 
 export function parseJsonLine(line: string): Record<string, unknown> | null {

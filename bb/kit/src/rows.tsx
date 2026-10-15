@@ -7,24 +7,35 @@ import { type MenuEntry, RowMenu } from "./menus";
 const REVEAL =
   "opacity-0 pointer-events-none group-hover/row:opacity-100 group-hover/row:pointer-events-auto group-focus-within/row:opacity-100 group-focus-within/row:pointer-events-auto group-has-[[data-state=open]]/row:opacity-100 group-has-[[data-state=open]]/row:pointer-events-auto pointer-coarse:opacity-100 pointer-coarse:pointer-events-auto";
 const HIDE_ON_REVEAL =
-  "group-hover/row:opacity-0 group-focus-within/row:opacity-0 group-has-[[data-state=open]]/row:opacity-0 pointer-coarse:opacity-0";
+  "group-hover/row:opacity-0 group-hover/row:pointer-events-none group-focus-within/row:opacity-0 group-focus-within/row:pointer-events-none group-has-[[data-state=open]]/row:opacity-0 group-has-[[data-state=open]]/row:pointer-events-none pointer-coarse:opacity-0 pointer-coarse:pointer-events-none";
+const REVEAL_ON_HOVER =
+  "opacity-0 pointer-events-none group-hover/row:opacity-100 group-hover/row:pointer-events-auto group-has-[[data-state=open]]/row:opacity-100 group-has-[[data-state=open]]/row:pointer-events-auto pointer-coarse:opacity-100 pointer-coarse:pointer-events-auto";
+const HIDE_ON_HOVER =
+  "group-hover/row:opacity-0 group-hover/row:pointer-events-none group-has-[[data-state=open]]/row:opacity-0 group-has-[[data-state=open]]/row:pointer-events-none pointer-coarse:opacity-0 pointer-coarse:pointer-events-none";
 
 export function Leading({ children }: { children?: ReactNode }) {
   return <span className="flex size-3.5 shrink-0 items-center justify-center">{children}</span>;
 }
 
-/** Meta sits in the trailing slot; hover or focus swaps it for the row's actions. */
-export function Trailing({ meta, actions }: { meta?: ReactNode; actions?: ReactNode }) {
+/** Hover (and focus unless `reveal="hover"`) swaps meta for actions in one grid cell, so actions never cover the title. */
+export function Trailing({ meta, actions, reveal = "hover-focus" }: { meta?: ReactNode; actions?: ReactNode; reveal?: "hover" | "hover-focus" }) {
   if (!meta && !actions) return null;
   return (
-    <span className="relative flex shrink-0 items-center justify-end self-stretch">
+    <span className="grid shrink-0 items-center justify-items-end self-stretch">
       {meta ? (
-        <span className={cn("flex items-center gap-1.5 text-xs tabular-nums text-subtle-foreground", actions ? HIDE_ON_REVEAL : null)}>
+        <span
+          className={cn(
+            "col-start-1 row-start-1 flex items-center gap-1.5 text-xs tabular-nums text-subtle-foreground",
+            actions ? (reveal === "hover" ? HIDE_ON_HOVER : HIDE_ON_REVEAL) : null,
+          )}
+        >
           {meta}
         </span>
       ) : null}
       {actions ? (
-        <span className={cn("absolute inset-y-0 right-0 flex items-center gap-0.5", REVEAL, !meta && "static")}>{actions}</span>
+        <span className={cn("relative col-start-1 row-start-1 flex items-center gap-0.5", meta ? (reveal === "hover" ? REVEAL_ON_HOVER : REVEAL) : null)}>
+          {actions}
+        </span>
       ) : null}
     </span>
   );
@@ -38,6 +49,7 @@ export function Row({
   onClick,
   selected,
   muted,
+  inset = true,
   className,
   title,
 }: {
@@ -48,6 +60,7 @@ export function Row({
   onClick?: () => void;
   selected?: boolean;
   muted?: boolean;
+  inset?: boolean;
   className?: string;
   title?: string;
 }) {
@@ -56,10 +69,12 @@ export function Row({
       title={title}
       onClick={onClick}
       className={cn(
-        "group/row relative flex h-7 min-w-0 items-center gap-2 px-3 text-sm hover:bg-state-hover",
+        "group/row relative flex h-6 min-w-0 items-center gap-2 rounded-md px-1.5 text-sm",
+        inset ? "mx-1.5" : "-mx-1.5",
+        (onClick || actions) && "hover:bg-state-hover",
         onClick && "cursor-pointer",
         selected && "bg-surface-selected hover:bg-surface-selected",
-        muted ? "text-muted-foreground" : "text-foreground",
+        muted ? "text-subtle-foreground" : "text-foreground",
         className,
       )}
     >
@@ -78,53 +93,6 @@ export function RowTitle({ children, className, title }: { children: ReactNode; 
   );
 }
 
-export function TwoLineRow({
-  leading,
-  title,
-  second,
-  third,
-  meta,
-  actions,
-  onClick,
-  className,
-}: {
-  leading?: ReactNode;
-  title: ReactNode;
-  second: ReactNode;
-  third?: ReactNode;
-  meta?: ReactNode;
-  actions?: ReactNode;
-  onClick?: () => void;
-  className?: string;
-}) {
-  return (
-    <div
-      onClick={onClick}
-      className={cn(
-        "group/row relative flex min-w-0 items-start gap-2 px-3 py-1.5 hover:bg-state-hover",
-        onClick && "cursor-pointer",
-        className,
-      )}
-    >
-      {leading === undefined ? null : (
-        <span className="flex h-4.5 shrink-0 items-center">
-          <Leading>{leading}</Leading>
-        </span>
-      )}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm text-foreground">{title}</span>
-        <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted-foreground">{second}</span>
-        {third === undefined ? null : (
-          <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted-foreground">{third}</span>
-        )}
-      </span>
-      <span className="flex h-4.5 shrink-0 items-center">
-        <Trailing meta={meta} actions={actions} />
-      </span>
-    </div>
-  );
-}
-
 export const RowIconButton = forwardRef<
   HTMLButtonElement,
   { icon: string; label: string } & Omit<ComponentPropsWithoutRef<typeof Button>, "children">
@@ -139,7 +107,7 @@ export const RowIconButton = forwardRef<
       event.stopPropagation();
       onClick?.(event);
     }}
-    className={cn("size-6.5 shrink-0 text-muted-foreground [&_[data-icon-root]]:size-3.5", className)}
+    className={cn("size-5.5 shrink-0 text-muted-foreground [&_[data-icon-root]]:size-3.5", className)}
     {...props}
   >
     <Icon name={icon} aria-hidden />
@@ -160,7 +128,7 @@ export const RowMenuTrigger = forwardRef<HTMLButtonElement, { label: string } & 
         onClick?.(event);
       }}
       className={cn(
-        "size-6.5 shrink-0 text-subtle-foreground group-hover/row:text-foreground group-focus-within/row:text-foreground [&_[data-icon-root]]:size-3.5",
+        "size-5.5 shrink-0 text-subtle-foreground group-hover/row:text-foreground group-focus-within/row:text-foreground [&_[data-icon-root]]:size-3.5",
         className,
       )}
       {...props}
@@ -186,7 +154,7 @@ export const ActionRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<
     type="button"
     variant="ghost"
     className={cn(
-      "flex h-7 w-full min-w-0 justify-start gap-2 rounded-none px-3 text-left text-sm font-normal text-foreground focus-visible:ring-inset [&_[data-icon-root]]:size-3.5",
+      "mx-1.5 flex h-6 w-[calc(100%-0.75rem)] min-w-0 justify-start gap-2 rounded-md px-1.5 py-0 text-left text-sm font-normal text-foreground focus-visible:ring-inset [&_[data-icon-root]]:size-3.5",
       className,
     )}
     {...props}

@@ -25,14 +25,22 @@ async function renderPanel(agents: Agent[], workflows: Workflow[] = []) {
   return renderSlot(panel, { threadId: "thr_1", params: null }, { rpc: rpcHandlers(threadAgents(agents, { workflows })) });
 }
 
-async function renderPill(agents: Agent[], workflows: Workflow[] = [], isCompactViewport = false) {
+async function renderPill(agents: Agent[], workflows: Workflow[] = []) {
   const { pill } = await slots();
   return renderSlot(
     pill,
-    { threadId: "thr_1", projectId: "p1", isCompactViewport },
+    { threadId: "thr_1", projectId: "p1", isCompactViewport: false },
     { rpc: rpcHandlers(threadAgents(agents, { workflows })), openThreadPanel: () => true },
   );
 }
+
+type Rendered = Awaited<ReturnType<typeof renderPanel>>;
+
+async function findRow(rendered: Rendered, name: string): Promise<HTMLElement> {
+  return (await rendered.findByRole("button", { name })).closest("li")!;
+}
+
+const rowNames = (rendered: Rendered) => rendered.getAllByRole("button").map((button) => button.textContent);
 
 const running = (agentId: string, overrides: Partial<Agent> = {}) =>
   makeAgent(agentId, { status: "running", endedAt: null, report: null, ...overrides });
@@ -53,13 +61,12 @@ const notebook = makeAgent("ag-notebook", {
   ],
 });
 
-describe("agent cards", () => {
+describe("agent rows", () => {
   it("shows title, type, status, duration, model, tokens and tool uses", async () => {
     const rendered = await renderPanel([notebook]);
-    const card = await rendered.findByRole("article", { name: "Notebook for L6.01" });
+    const row = await findRow(rendered, "Notebook for L6.01");
     for (const text of ["Notebook for L6.01", "Agent", "Completed", "8m 31s", "Sonnet 5.5", "162.3k tokens", "44 tool uses"])
-      expect(within(card).getByText(text)).toBeTruthy();
-    expect(within(card).getByRole("button", { name: "View transcript" })).toBeTruthy();
+      expect(row.textContent).toContain(text);
   });
 
   it("lists running agents first, then finished newest first, each with a status word", async () => {
@@ -70,17 +77,18 @@ describe("agent cards", () => {
       makeAgent("broken", { status: "failed", report: null, startedAt: T0 + 3 }),
       makeAgent("mystery", { status: "unknown", report: null, startedAt: T0 + 4 }),
     ]);
-    const cards = await rendered.findAllByRole("article");
-    expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual(["worker", "mystery", "broken", "no-report", "oldest-done"]);
-    expect(cards.map((card) => card.textContent)).toEqual([
+    await rendered.findByRole("button", { name: "worker" });
+    expect(rowNames(rendered)).toEqual(["worker", "mystery", "broken", "no-report", "oldest-done"]);
+    const rows = rendered.getAllByRole("button").map((button) => button.closest("li")!);
+    expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("Running"),
       expect.stringContaining("Unknown"),
       expect.stringContaining("Failed"),
       expect.stringContaining("No report"),
       expect.stringContaining("Completed"),
     ]);
-    expect(within(cards[2]!).getByText("Failed").className).toContain("text-destructive");
-    expect(within(cards[3]!).getByText("No report").className).toContain("text-warning-text");
+    expect(within(rows[2]!).getByText("Failed").parentElement!.className).toContain("text-destructive-text");
+    expect(within(rows[3]!).getByText("No report").parentElement!.className).toContain("text-warning-text");
   });
 
   it("shows what a running agent is doing now", async () => {
@@ -88,41 +96,50 @@ describe("agent cards", () => {
       running("worker", { steps: [makeStep({ at: Date.now() - 2_000, endAt: null, result: null, summary: "npm test" })] }),
       running("pondering", { steps: [makeStep()] }),
     ]);
-    expect((await rendered.findByRole("article", { name: "worker" })).textContent).toContain("bash: npm test · 2s");
-    expect(rendered.getByRole("article", { name: "pondering" }).textContent).toContain("thinking");
+    expect(within(await findRow(rendered, "worker")).getByText("bash: npm test").nextSibling?.textContent).toBe("2s");
+    expect((await findRow(rendered, "pondering")).textContent).toContain("Thinking…");
+  });
+
+  it("keeps a running agent's type, model, tokens and tool uses beside what it is doing", async () => {
+    const rendered = await renderPanel([
+      running("worker", { model: "claude-bridge/claude-sonnet-5-5", totalTokens: 162_345, steps: [makeStep({ summary: "npm test" })] }),
+    ]);
+    const row = (await findRow(rendered, "worker")).textContent;
+    for (const text of ["general-purpose", "Sonnet 5.5", "162.3k tokens", "1 tool use", "Running: "]) expect(row).toContain(text);
   });
 
   it("lists workflow children only under their workflow", async () => {
     const rendered = await renderPanel([makeAgent("top"), makeAgent("child", { workflowId: "wf_1" })], [makeWorkflow("wf_1")]);
-    const cards = await rendered.findAllByRole("article");
-    expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual(["wf_1", "top"]);
+    await rendered.findByRole("button", { name: "top" });
+    expect(rowNames(rendered)).toEqual(["wf_1", "top"]);
   });
 
   it("says so when the thread has no subagents or workflows", async () => {
     const rendered = await renderPanel([]);
-    expect((await rendered.findByRole("status")).textContent).toBe("No pi subagents or workflows in this thread.");
+    await rendered.findByText("No pi subagents or workflows in this thread.");
+    expect(rendered.getByRole("status").textContent).toBe("No pi subagents or workflows in this thread.");
   });
 });
 
 describe("transcript view", () => {
   async function openNotebook(agent = notebook) {
     const rendered = await renderPanel([agent, makeAgent("other")]);
-    const card = await rendered.findByRole("article", { name: agent.description });
-    fireEvent.click(within(card).getByRole("button", { name: "View transcript" }));
+    fireEvent.click(await rendered.findByRole("button", { name: agent.description }));
     return rendered;
   }
 
   it("replaces the list with model, prompt, activity summary and report, and goes back", async () => {
     const rendered = await openNotebook();
-    expect(rendered.queryAllByRole("article")).toHaveLength(0);
+    expect(rendered.queryByRole("button", { name: "other" })).toBeNull();
     expect(rendered.getByRole("heading", { name: "Notebook for L6.01" })).toBeTruthy();
-    expect(rendered.getByText("Model").nextSibling!.textContent).toBe("Sonnet 5.5");
+    expect(rendered.getByText("Sonnet 5.5")).toBeTruthy();
     expect(rendered.getByText("Write the notebook for lesson L6.01.")).toBeTruthy();
     expect(rendered.getByRole("button", { name: /Ran 41 commands \(4 failed\), read L6-multi-node-chains.md, used 2 tools/ })).toBeTruthy();
     expect(rendered.getByText("The notebook is written.")).toBeTruthy();
 
     fireEvent.click(rendered.getByRole("button", { name: "Back" }));
-    expect(await rendered.findAllByRole("article")).toHaveLength(2);
+    expect(await rendered.findByRole("button", { name: "other" })).toBeTruthy();
+    expect(rowNames(rendered)).toEqual(["Notebook for L6.01", "other"]);
   });
 
   it("expands the activity summary into steps with their input", async () => {
@@ -153,10 +170,32 @@ describe("transcript view", () => {
 
   it("says a finished agent handed back no report, and shows a running agent's live activity", async () => {
     const silent = await openNotebook(makeAgent("silent", { status: "needs-look", report: null }));
-    expect(silent.getByText("No report handed back").className).toContain("text-warning-text");
+    expect(silent.getByText("No report handed back").parentElement!.className).toContain("text-warning-text");
+    cleanup();
+    const broken = await openNotebook(makeAgent("broken", { status: "failed", report: null }));
+    expect(broken.getByText("Failed without a report").parentElement!.className).toContain("text-destructive-text");
     cleanup();
     const busy = await openNotebook(running("busy", { steps: [makeStep({ at: Date.now(), endAt: null, result: null, summary: "npm test" })] }));
     expect(busy.getByText(/bash: npm test/)).toBeTruthy();
+    expect(busy.queryByText("Report")).toBeNull();
+  });
+
+  it("shows the prompt as the literal text the agent got", async () => {
+    const rendered = await openNotebook(makeAgent("globs", { prompt: "grep index-*.css and *.js\n\n# not a heading" }));
+    expect(rendered.getByText((_, node) => node?.tagName === "P" && node.textContent === "grep index-*.css and *.js\n\n# not a heading")).toBeTruthy();
+    expect(rendered.queryByRole("heading", { name: "not a heading" })).toBeNull();
+  });
+
+  it("leaves out a closing text step that only opens the report", async () => {
+    const rendered = await openNotebook(
+      makeAgent("wordy", {
+        report: "The notebook is written. It has six sections.",
+        steps: [makeStep({ summary: "npm test" }), makeStep({ kind: "text", name: "", summary: "The notebook is written.", input: "The notebook is written." })],
+      }),
+    );
+    fireEvent.click(rendered.getByRole("button", { name: /Ran 1 command/ }));
+    expect(rendered.getByText("npm test")).toBeTruthy();
+    expect(rendered.queryByText("The notebook is written.")).toBeNull();
   });
 
   it("drafts a steer instruction for a running agent", async () => {
@@ -177,7 +216,7 @@ describe("transcript view", () => {
     let data = threadAgents([running("toolu_1", { description: "plan", callId: "toolu_1", pending: true })]);
     const { panel } = await slots();
     const rendered = renderSlot(panel, { threadId: "thr_1", params: null }, { rpc: { threadAgents: () => data } });
-    fireEvent.click(within(await rendered.findByRole("article", { name: "plan" })).getByRole("button", { name: "View transcript" }));
+    fireEvent.click(await rendered.findByRole("button", { name: "plan" }));
 
     data = threadAgents([makeAgent("7a77e17d-4851", { description: "plan", callId: "toolu_1", report: "Planned." })]);
     act(() => void vi.advanceTimersByTime(2_000));
@@ -198,31 +237,103 @@ describe("workflows", () => {
   const tour = makeWorkflow("wf_tour", {
     name: "demo-repo-tour",
     description: "Tour the repo",
-    phases: ["Map", "Suggest", "Synthesize"],
+    phases: [
+      { title: "Map", detail: "one reader per area" },
+      { title: "Suggest", detail: null },
+      { title: "Synthesize", detail: null },
+    ],
     done: 2,
     totalTokens: 87_842,
+    result: "All three areas mapped.",
   });
   const children = [
     makeAgent("child-b", { description: "Suggest improvements", workflowId: "wf_tour", startedAt: T0 + 2 }),
     makeAgent("child-a", { description: "Map the repo", workflowId: "wf_tour", startedAt: T0 + 1 }),
   ];
 
-  it("shows a workflow card above the agent cards", async () => {
+  it("shows a workflow row above the agent rows", async () => {
     const rendered = await renderPanel([makeAgent("top"), ...children], [tour]);
-    const card = await rendered.findByRole("article", { name: "demo-repo-tour" });
-    for (const text of ["Workflow", "Completed", "25s", "3 phases", "2/2 agents", "87.8k tokens"]) expect(within(card).getByText(text)).toBeTruthy();
+    const row = await findRow(rendered, "demo-repo-tour");
+    for (const text of ["Completed", "25s", "2/2", "87.8k tokens", "Tour the repo"]) expect(row.textContent).toContain(text);
+    expect(rowNames(rendered)).toEqual(["demo-repo-tour", "top"]);
+  });
+
+  it("shows one dot per agent in start order, and how many finished", async () => {
+    const running = makeAgent("child-c", { description: "Synthesize", workflowId: "wf_tour", startedAt: T0 + 3, status: "running", endedAt: null });
+    const rendered = await renderPanel([...children, running], [{ ...tour, status: "running", endedAt: null }]);
+    const row = await findRow(rendered, "demo-repo-tour");
+    expect(within(within(row).getByRole("list", { name: "Agents" })).getAllByRole("listitem").map((dot) => dot.getAttribute("aria-label"))).toEqual([
+      "Map the repo: done",
+      "Suggest improvements: done",
+      "Synthesize: running",
+    ]);
+    expect(within(row).getByText("2/3 agents")).toBeTruthy();
+  });
+
+  it("leaves out phases, dots and the agents section when a finished workflow has none", async () => {
+    const rendered = await renderPanel([], [makeWorkflow("wf_bare")]);
+    const row = await findRow(rendered, "wf_bare");
+    expect(within(row).queryByRole("list", { name: "Agents" })).toBeNull();
+    expect(row.textContent).toContain("No agents");
+    fireEvent.click(rendered.getByRole("button", { name: "wf_bare" }));
+    expect(rendered.queryByRole("region", { name: "Phases" })).toBeNull();
+    expect(rendered.queryByRole("region", { name: "Agents" })).toBeNull();
+  });
+
+  it("names failed children in words", async () => {
+    const broken = makeAgent("child-c", { description: "Synthesize", workflowId: "wf_tour", startedAt: T0 + 3, status: "failed", report: null });
+    const rendered = await renderPanel([...children, broken], [{ ...tour, status: "running", endedAt: null }]);
+    const row = await findRow(rendered, "demo-repo-tour");
+    expect(within(row).getByText("1 failed").parentElement!.className).toContain("text-destructive-text");
+  });
+
+  it("tells siblings with the same description apart by the prompt line they do not share", async () => {
+    const shared = "Context: a repo of agent tooling.";
+    const siblings = ["the README", "the config files"].map((area, index) =>
+      makeAgent(`peek-${index}`, { description: shared, workflowId: "wf_tour", startedAt: T0 + index, prompt: `${shared}\n\nLook at ${area}.` }),
+    );
+    const twins = [0, 1].map((index) => makeAgent(`twin-${index}`, { description: "Same", agentType: "Explore", workflowId: "wf_tour", startedAt: T0 + 5 + index, prompt: "Same" }));
+    const rendered = await renderPanel([...siblings, ...twins], [tour]);
+    fireEvent.click(await rendered.findByRole("button", { name: "demo-repo-tour" }));
+    expect(within(rendered.getByRole("region", { name: "Agents" })).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Look at the README.",
+      "Look at the config files.",
+      "Explore 1",
+      "Explore 2",
+    ]);
+  });
+
+  it("lists a JSON object result as keys and values", async () => {
+    const rendered = await renderPanel(children, [{ ...tour, result: '{"summary":"All mapped.","areas":3,"skipped":null}' }]);
+    fireEvent.click(await rendered.findByRole("button", { name: "demo-repo-tour" }));
+    const result = within(rendered.getByRole("region", { name: "Result" }));
+    expect(result.getAllByRole("term").map((term) => term.textContent)).toEqual(["summary", "areas", "skipped"]);
+    expect(result.getAllByRole("definition").map((value) => value.textContent)).toEqual(["All mapped.", "3", "—"]);
+  });
+
+  it("shows a JSON result cut short as code", async () => {
+    const rendered = await renderPanel(children, [{ ...tour, result: '{\n  "tour": [\n    {"area": "age…' }]);
+    fireEvent.click(await rendered.findByRole("button", { name: "demo-repo-tour" }));
+    expect(within(rendered.getByRole("region", { name: "Result" })).getByText(/"tour": \[/).tagName).toBe("PRE");
   });
 
   it("opens the workflow, a child's transcript, and back to the workflow and the list", async () => {
     const rendered = await renderPanel([makeAgent("top"), ...children], [tour]);
-    fireEvent.click(within(await rendered.findByRole("article", { name: "demo-repo-tour" })).getByRole("button", { name: "View agents" }));
+    fireEvent.click(await rendered.findByRole("button", { name: "demo-repo-tour" }));
 
     expect(rendered.getByRole("heading", { name: "demo-repo-tour" })).toBeTruthy();
     expect(rendered.getByText("Tour the repo")).toBeTruthy();
-    expect(rendered.getByText("Map · Suggest · Synthesize")).toBeTruthy();
-    expect(rendered.getAllByRole("article").map((card) => card.getAttribute("aria-label"))).toEqual(["Map the repo", "Suggest improvements"]);
+    expect(within(rendered.getByRole("region", { name: "Phases" })).getAllByRole("listitem").map((item) => item.querySelector("p")?.firstChild?.textContent)).toEqual([
+      "Map",
+      "Suggest",
+      "Synthesize",
+    ]);
+    expect(within(rendered.getByRole("region", { name: "Phases" })).getByText("one reader per area")).toBeTruthy();
+    expect(within(rendered.getByRole("region", { name: "Result" })).getByText("All three areas mapped.")).toBeTruthy();
+    const agents = within(rendered.getByRole("region", { name: "Agents" }));
+    expect(agents.getAllByRole("button").map((button) => button.textContent)).toEqual(["Map the repo", "Suggest improvements"]);
 
-    fireEvent.click(within(rendered.getByRole("article", { name: "Map the repo" })).getByRole("button", { name: "View transcript" }));
+    fireEvent.click(agents.getByRole("button", { name: "Map the repo" }));
     expect(rendered.getByRole("heading", { name: "Map the repo" })).toBeTruthy();
     expect(rendered.queryByRole("button", { name: "Follow up…" })).toBeNull();
     expect(rendered.queryByRole("button", { name: "Steer…" })).toBeNull();
@@ -230,7 +341,7 @@ describe("workflows", () => {
     fireEvent.click(rendered.getByRole("button", { name: "Back" }));
     expect(rendered.getByRole("heading", { name: "demo-repo-tour" })).toBeTruthy();
     fireEvent.click(rendered.getByRole("button", { name: "Back" }));
-    expect(rendered.getAllByRole("article").map((card) => card.getAttribute("aria-label"))).toEqual(["demo-repo-tour", "top"]);
+    expect(rowNames(rendered)).toEqual(["demo-repo-tour", "top"]);
   });
 });
 
@@ -241,16 +352,22 @@ describe("header pill", () => {
     expect(rendered.queryByRole("button")).toBeNull();
   });
 
-  it("shows a green done count when every finished agent reported", async () => {
+  it("shows a muted done count when every finished agent reported", async () => {
     const rendered = await renderPill([makeAgent("a"), makeAgent("b")]);
     await rendered.findByRole("button", { name: "Subagents: 2 done" });
-    expect(rendered.getByText("2 done").className).toContain("text-success");
+    expect(rendered.getByText("2 done").parentElement!.className).toContain("text-muted-foreground");
   });
 
-  it("asks for a look when a finished agent failed or handed back nothing", async () => {
-    const rendered = await renderPill([makeAgent("a"), makeAgent("b", { status: "failed" }), makeAgent("c", { status: "needs-look" })]);
+  it("asks for a look when a finished agent handed back nothing", async () => {
+    const rendered = await renderPill([makeAgent("a"), makeAgent("b", { status: "needs-look" }), makeAgent("c", { status: "needs-look" })]);
     await rendered.findByRole("button", { name: "Subagents: 2 need a look" });
-    expect(rendered.getByText("2 need a look").className).toContain("text-warning-text");
+    expect(rendered.getByText("2 need a look").parentElement!.className).toContain("text-warning-text");
+  });
+
+  it("counts failures in red ahead of anything that needs a look", async () => {
+    const rendered = await renderPill([makeAgent("a"), makeAgent("b", { status: "failed" }), makeAgent("c", { status: "needs-look" })]);
+    await rendered.findByRole("button", { name: "Subagents: 1 failed" });
+    expect(rendered.getByText("1 failed").parentElement!.className).toContain("text-destructive-text");
   });
 
   it("does not count workflow children as agents", async () => {
@@ -258,27 +375,22 @@ describe("header pill", () => {
     await rendered.findByRole("button", { name: "Subagents: 2 done" });
   });
 
-  it("shows running work and opens the panel", async () => {
+  it("shows a running count, without the live label, and opens the panel", async () => {
     const rendered = await renderPill([makeAgent("a"), running("b", { steps: [makeStep({ endAt: null, result: null })] })]);
     const button = await rendered.findByRole("button", { name: "Subagents: 1 running" });
-    expect(button.textContent).toContain("bash: npm test");
+    expect(button.textContent).toBe("1 running");
     fireEvent.click(button);
     expect(rendered.inspection.navigateCalls).toEqual([{ method: "openThreadPanel", options: { actionId: "pi-subagents" } }]);
   });
 
-  it("counts running workflows next to running agents", async () => {
+  it("counts running workflows with running agents", async () => {
     const rendered = await renderPill([running("a"), running("b")], [makeWorkflow("wf_1", { status: "running", endedAt: null })]);
-    await rendered.findByRole("button", { name: "Subagents: 2 running · 1 workflow" });
+    await rendered.findByRole("button", { name: "Subagents: 3 running" });
   });
 
-  it("names a workflow that runs alone", async () => {
+  it("counts a workflow that runs alone", async () => {
     const rendered = await renderPill([makeAgent("a")], [makeWorkflow("wf_1", { name: "demo-repo-tour", status: "running", endedAt: null })]);
-    await rendered.findByRole("button", { name: "Subagents: Workflow: demo-repo-tour" });
-  });
-
-  it("hides the live label on compact viewports", async () => {
-    const rendered = await renderPill([running("b", { steps: [makeStep({ endAt: null, result: null })] })], [], true);
-    expect((await rendered.findByRole("button", { name: "Subagents: 1 running" })).textContent).not.toContain("bash");
+    await rendered.findByRole("button", { name: "Subagents: 1 running" });
   });
 });
 

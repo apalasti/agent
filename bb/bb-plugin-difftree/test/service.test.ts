@@ -179,6 +179,44 @@ describe("patch", () => {
     expect(sdk.callsTo("patches")).toEqual([[WORKTREE, { target: "all", mergeBaseBranch: "origin/main" }, ["GLOSSARY.md"]]]);
   });
 
+  it("carries both full sides at the merge base so the diff can expand context", async () => {
+    sdk.fileSides.set("old:GLOSSARY-old.md", "a\n");
+    sdk.fileSides.set("new:GLOSSARY.md", "a\nb\n");
+    const result = await service.patch({
+      threadId: WORKTREE_THREAD,
+      scope: { kind: "all", base: "origin/main" },
+      path: "GLOSSARY.md",
+      previousPath: "GLOSSARY-old.md",
+      changeKind: "renamed",
+      mergeBaseRef: "abc123",
+    });
+    expect(result).toMatchObject({
+      outcome: "available",
+      contents: { old: { path: "GLOSSARY-old.md", content: "a\n" }, new: { path: "GLOSSARY.md", content: "a\nb\n" } },
+    });
+    expect(sdk.callsTo("fileSide")).toEqual([
+      [WORKTREE, { target: "all", mergeBaseRef: "abc123", path: "GLOSSARY-old.md", side: "old" }],
+      [WORKTREE, { target: "all", mergeBaseRef: "abc123", path: "GLOSSARY.md", side: "new" }],
+    ]);
+  });
+
+  it("uses an empty old side for an added file without asking bb for it", async () => {
+    sdk.fileSides.set("new:GLOSSARY.md", "a\n");
+    const result = await service.patch({ threadId: WORKTREE_THREAD, scope: { kind: "uncommitted" }, path: "GLOSSARY.md", changeKind: "added" });
+    expect(result).toMatchObject({ contents: { old: { content: "" }, new: { content: "a\n" } } });
+    expect(sdk.callsTo("fileSide")).toEqual([[WORKTREE, { target: "uncommitted", path: "GLOSSARY.md", side: "new" }]]);
+  });
+
+  it("still returns the patch, without contents, when a side cannot be loaded as text", async () => {
+    const input = { threadId: WORKTREE_THREAD, scope: { kind: "uncommitted" as const }, path: "GLOSSARY.md", changeKind: "modified" as const };
+    sdk.fileSides.set("new:GLOSSARY.md", "a\n");
+    expect(await service.patch(input)).toMatchObject({ outcome: "available", contents: null });
+    sdk.fileSides.set("old:GLOSSARY.md", { path: "GLOSSARY.md", content: "AA==", contentEncoding: "base64", sizeBytes: 1 });
+    expect(await service.patch(input)).toMatchObject({ outcome: "available", contents: null });
+    const noMergeBase = { ...input, scope: { kind: "all" as const, base: "origin/main" }, mergeBaseRef: null };
+    expect(await service.patch(noMergeBase)).toMatchObject({ outcome: "available", contents: null });
+  });
+
   it("is unavailable when bb fails, throws, or has no patch for the path", async () => {
     const input = { threadId: WORKTREE_THREAD, scope: { kind: "uncommitted" as const }, path: "missing.ts" };
     expect(await service.patch(input)).toEqual({ outcome: "unavailable", path: "missing.ts", message: "No patch for missing.ts." });

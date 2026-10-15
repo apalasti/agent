@@ -25,7 +25,7 @@ const Chip = forwardRef<HTMLButtonElement, ChipProps>(({ branch, base, ...props 
     {...props}
   >
     <Icon name="GitBranch" className="size-3.5 shrink-0" />
-    <span className="truncate font-mono">{branch ?? "auto branch"}</span>
+    {branch === undefined ? <span className="truncate">auto branch</span> : <span className="truncate font-mono">{branch}</span>}
     {base ? <span className="shrink-0 truncate text-subtle-foreground">from {base}</span> : null}
   </Button>
 ));

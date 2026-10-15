@@ -55,7 +55,7 @@ describe("Context panel", () => {
   it("shows the totals, basis and notes", async () => {
     const rendered = await renderPanel(makeReport());
     const header = rendered.container.querySelector("header")!;
-    expect(within(header).getByRole("button", { name: /Context window/ }).textContent).toBe("Context window26k / 200k (13%)");
+    expect(within(header).getByRole("button", { name: /Context window/ }).textContent).toBe("Context window26.1k / 200k (13%)");
     expect(Array.from(header.querySelector("[data-basis] p")!.children).map((word) => word.textContent)).toEqual([
       "Measured by bb",
       "Breakdown from Claude Code's /context and the transcript",
@@ -71,8 +71,8 @@ describe("Context panel", () => {
     const row = (label: RegExp) =>
       Array.from(categories.children).find((li) => label.test(li.textContent!))!.textContent!;
     expect(row(/Tool results/)).toMatch(/6\.7k26%$/);
-    expect(row(/System prompt/)).toMatch(/3\.6k14%$/);
-    expect(row(/Free space/)).toBe("Free space141k70%");
+    expect(row(/System prompt/)).toMatch(/3\.7k14%$/);
+    expect(row(/Free space/)).toBe("Free space140.9k70%");
   });
 
   it("expands categories into entries and tool results into their largest items", async () => {
@@ -94,6 +94,40 @@ describe("Context panel", () => {
     const onDemand = rendered.getByRole("list", { name: "Available on demand" });
     expect(onDemand.textContent).toContain("18k");
     expect(rendered.getByRole("list", { name: "Context categories" }).textContent).not.toContain("Available on demand");
+  });
+
+  it("counts every item of a folded entry and says how many the list leaves out", async () => {
+    const categories = makeReport().categories.map((category) =>
+      category.id === "toolResults"
+        ? { ...category, entries: category.entries.map((entry) => (entry.id === "r-read" ? { ...entry, count: 12 } : entry)) }
+        : category,
+    );
+    const rendered = await renderPanel(makeReport({ categories }));
+    const list = rendered.getByRole("list", { name: "Context categories" });
+    fireEvent.click(within(list).getByRole("button", { name: /Tool results/ }));
+    const read = within(list).getByRole("button", { name: /Read/ });
+    expect(read.textContent).toBe("Read5.1k12");
+    fireEvent.click(read);
+    expect(within(list).getByRole("group", { name: "Read items" }).lastElementChild!.textContent).toBe("10 more");
+  });
+
+  it("shows the five largest items and folds out the rest", async () => {
+    const largest = Array.from({ length: 7 }, (_, index) => ({
+      id: `item-${index}`,
+      label: "Read",
+      detail: `/tmp/${index}.md`,
+      tokens: 7_000 - index * 100,
+      turnIndex: null,
+      categoryId: "toolResults" as const,
+    }));
+    const rendered = await renderPanel(makeReport({ largest }));
+    const list = rendered.getByRole("list", { name: "Largest items" });
+    expect(list.children).toHaveLength(6);
+    const toggle = within(list).getByRole("button", { name: "2 more" });
+    fireEvent.click(toggle);
+    expect(list.children).toHaveLength(8);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.textContent).toBe("Show fewer");
   });
 
   it("places course-change dividers before the right turn", async () => {
@@ -155,6 +189,7 @@ describe("Context panel", () => {
 
   it("disables every action while the thread runs, and says why in the menu", async () => {
     const rendered = await renderPanel(makeReport({ threadStatus: "active", turns: [makeTurn(1), makeTurn(2, { running: true })] }));
+    expect(rendered.getAllByText("Running")).toHaveLength(1);
     for (const index of [1, 2]) {
       const menu = await openTurnMenu(rendered, index);
       for (const label of ["Edit from here…", "Fork from here"]) {
@@ -167,6 +202,13 @@ describe("Context panel", () => {
     }
     expect((rendered.getByRole("button", { name: "Compact" }) as HTMLButtonElement).disabled).toBe(true);
     expect((rendered.getByRole("button", { name: "Clear context" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says Running on the Turns label only while no turn row says it", async () => {
+    const rendered = await renderPanel(makeReport({ threadStatus: "active", turns: [makeTurn(1)] }));
+    const turns = rendered.getByRole("region", { name: "Turns" });
+    expect(within(turns).getAllByText("Running")).toHaveLength(1);
+    expect(within(turnRow(rendered, 1)).queryByText("Running")).toBeNull();
   });
 
   it("blocks Edit on a message bb can't edit, but still allows Fork", async () => {
@@ -185,7 +227,7 @@ describe("Context panel", () => {
     const rendered = await renderPanel(makeReport());
     fireEvent.click(rendered.getByRole("button", { name: "Compact" }));
     const dialog = await rendered.findByRole("alertdialog");
-    expect(dialog.textContent).toContain("26k tokens");
+    expect(dialog.textContent).toContain("26.1k tokens");
     expect(rendered.inspection.sdkCalls).toEqual([]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Compact" }));
     await waitFor(() => expect(rendered.inspection.sdkCalls).toEqual([{ method: "threads.compact", args: [{ threadId: "thr_1" }] }]));

@@ -4,11 +4,11 @@ import { useBbNavigate, useComposer } from "@get-bb/plugin-sdk/app";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
 import type { Meter } from "../contract";
-import { Dot, LinkButton, Spinner, Swatch } from "../kit";
+import { Dot, formatTokens, LinkButton, Spinner, Swatch } from "../kit";
 import { CourseChangeIcon, CourseChangeText } from "./CourseChangeRow";
 import { useMeter, useReport } from "./data";
 import { useFooterSlot } from "./footerSlot";
-import { CATEGORY_FILL, formatTokens, percent, TONE_TEXT, toneFor, usableLimit, usedTotal, type Tone } from "./format";
+import { CATEGORY_FILL, percent, TONE_TEXT, toneFor, usableLimit, usedTotal, type Tone } from "./format";
 import { MeterBar } from "./MeterBar";
 
 export const PANEL_ACTION_ID = "context";
@@ -72,7 +72,7 @@ function RingWithCard({ threadId, meter }: { threadId: string; meter: Meter }) {
           <RingGlyph fraction={meter.window.contextWindow ? used / meter.window.contextWindow : 0} tone={tone} dashed={isApproximate(meter)} />
         </button>
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="end" className="w-80 max-w-[calc(100vw-1rem)]">
+      <HoverCardContent side="top" align="end" className="w-80 max-w-[calc(100vw-1rem)] rounded-lg px-3 py-2.5">
         <Card threadId={threadId} meter={meter} used={used} tone={tone} onShowDetails={openPanel} />
       </HoverCardContent>
     </HoverCard>
@@ -126,27 +126,27 @@ function Card({
   const share = percent(used, contextWindow);
   const categories = meter.segments.filter((segment) => segment.id !== "reserved").sort((a, b) => b.tokens - a.tokens);
   return (
-    <div className="flex flex-col gap-2 text-xs">
-      <div className="flex items-baseline justify-between gap-2 tabular-nums text-muted-foreground" data-headline>
-        <span className="min-w-0">
-          <span className={cn("font-medium", tone === "muted" ? "text-foreground" : TONE_TEXT[tone])}>
+    <div className="flex flex-col gap-1.5 text-xs">
+      <div className="flex items-baseline justify-between gap-2 text-muted-foreground" data-headline>
+        <span className="min-w-0 text-sm tabular-nums">
+          <span className={tone === "muted" ? "text-foreground" : TONE_TEXT[tone]}>
             {isApproximate(meter) ? "≈" : ""}
             {formatTokens(used)}
           </span>
           {contextWindow === null ? " tokens" : ` / ${formatTokens(contextWindow)}`}
           {share === null ? null : ` (${share})`}
-          {recomputing ? <span className="ml-1.5 text-subtle-foreground">recomputing</span> : null}
+          {recomputing ? <span className="ml-1.5 text-xs text-subtle-foreground">Recomputing</span> : null}
         </span>
-        {autoCompactAt === null ? null : <span className="shrink-0">autocompact at {formatTokens(autoCompactAt)}</span>}
+        {autoCompactAt === null ? null : <span className="shrink-0 text-subtle-foreground">Autocompact at {formatTokens(autoCompactAt)}</span>}
       </div>
-      <MeterBar segments={meter.segments} total={contextWindow} autoCompactAt={autoCompactAt} />
-      <ul aria-label="Used context" className="flex flex-col gap-0.5">
+      <MeterBar segments={meter.segments} total={contextWindow} autoCompactAt={autoCompactAt} className="py-0.5" />
+      <ul aria-label="Used context">
         {categories.map((segment) => (
-          <li key={segment.id} className="flex items-center gap-2">
+          <li key={segment.id} className={LINE}>
             <Swatch className={CATEGORY_FILL[segment.id]} />
-            <span className="min-w-0 flex-1 truncate">{segment.label}</span>
-            <span className="shrink-0 tabular-nums">{formatTokens(segment.tokens)}</span>
-            <span className="w-9 shrink-0 text-right tabular-nums text-subtle-foreground">{percent(segment.tokens, used)}</span>
+            <span className="min-w-0 flex-1 truncate text-foreground">{segment.label}</span>
+            <span className={TOKENS}>{formatTokens(segment.tokens)}</span>
+            <span className={SHARE}>{percent(segment.tokens, used)}</span>
           </li>
         ))}
       </ul>
@@ -158,47 +158,54 @@ function Card({
   );
 }
 
+const LINE = "flex h-5 min-w-0 items-center gap-2";
+const TOKENS = "w-11 shrink-0 text-right tabular-nums text-muted-foreground";
+const SHARE = "w-8 shrink-0 text-right tabular-nums text-foreground";
+
 function ReportDetails({ threadId }: { threadId: string }) {
   const { report, error } = useReport(threadId);
   if (report === null) {
     return error === null ? (
-      <p className="flex items-center gap-1.5 border-t border-border-hairline pt-2 text-muted-foreground">
+      <p className={cn(LINE, "border-t border-border-hairline pt-1.5 text-muted-foreground")}>
         <Spinner />
         Loading largest items…
       </p>
     ) : (
-      <p className="border-t border-border-hairline pt-2 text-destructive-text">Couldn't load the breakdown</p>
+      <p className="border-t border-border-hairline pt-1.5 text-destructive-text">Couldn't load the breakdown</p>
     );
   }
   const lastChange = report.courseChanges[report.courseChanges.length - 1];
   const largest = report.largest.slice(0, 3);
   if (largest.length === 0 && lastChange === undefined) return null;
   return (
-    <div className="flex flex-col gap-2 border-t border-border-hairline pt-2">
+    <div className="flex flex-col border-t border-border-hairline pt-1.5">
       {largest.length === 0 ? null : (
-        <ul aria-label="Largest items" className="flex flex-col gap-0.5">
+        <ul aria-label="Largest items">
           {largest.map((item) => (
-            <li key={`${item.categoryId}-${item.id}`} className="flex min-w-0 items-center gap-2">
-              <Dot className={CATEGORY_FILL[item.categoryId]} />
-              <span className="max-w-[45%] shrink-0 truncate" title={item.label}>
+            <li key={`${item.categoryId}-${item.id}`} className={LINE}>
+              <span className="flex size-2.5 shrink-0 items-center justify-center">
+                <Dot className={CATEGORY_FILL[item.categoryId]} />
+              </span>
+              <span className="max-w-[45%] shrink-0 truncate text-foreground" title={item.label}>
                 {item.label}
               </span>
               {item.detail === null ? null : (
-                <span title={item.detail} className="min-w-0 truncate font-mono text-xs text-subtle-foreground">
+                <span title={item.detail} className="min-w-0 truncate font-mono text-subtle-foreground">
                   {item.detail}
                 </span>
               )}
-              <span className="ml-auto shrink-0 tabular-nums text-subtle-foreground">
-                {item.turnIndex === null ? "" : `#${item.turnIndex}`}
-              </span>
-              <span className="w-9 shrink-0 text-right tabular-nums">{formatTokens(item.tokens)}</span>
+              <span className="ml-auto shrink-0 tabular-nums text-subtle-foreground">{item.turnIndex === null ? "" : `#${item.turnIndex}`}</span>
+              <span className={TOKENS}>{formatTokens(item.tokens)}</span>
+              <span className={SHARE} />
             </li>
           ))}
         </ul>
       )}
       {lastChange === undefined ? null : (
-        <p data-course-change={lastChange.kind} className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <CourseChangeIcon kind={lastChange.kind} className="size-3.5 shrink-0" />
+        <p data-course-change={lastChange.kind} className={cn(LINE, "text-muted-foreground")}>
+          <span className="flex w-2.5 shrink-0 justify-center">
+            <CourseChangeIcon kind={lastChange.kind} className="size-3.5 shrink-0" />
+          </span>
           <span className="flex min-w-0 items-center gap-1 truncate whitespace-nowrap">
             <CourseChangeText change={lastChange} />
           </span>

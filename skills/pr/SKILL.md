@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body."
+description: "Pull requests: write the description from the branch's diff. Use when the user wants a PR raised or a PR body written."
 metadata:
   credits:
     skill: show-me
@@ -9,9 +9,31 @@ metadata:
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
-Use this template for writing the PR body:
+Write the PR description for the branch checked out right now. The target is the repository's default branch unless the user names another.
+
+## 1. Read the diff
+
+```bash
+git fetch <remote>
+git merge-base HEAD <remote>/<target>
+git diff --stat <base>...HEAD
+git log --oneline <base>..HEAD
+git diff <base>...HEAD
+```
+
+The diff is the source; commit messages are a hint. Read a large diff in slices by area, and follow into surrounding code wherever the diff alone does not explain a call. The step is done when you can say:
+
+- **What** the change enables, in one sentence of user or operator terms.
+- **How** it is built: which component owns the new logic, what flows where, what was added, changed or deleted.
+- **Proof** that it works: a test run, command output, or screenshot you can show.
+
+When the diff does not explain a choice, ask the user rather than inventing a rationale.
+
+## 2. Write the description
 
 ```markdown
+<One paragraph: what this enables and the approach taken.>
+
 ## Summary
 
 <diagram, diff-sketch, or tree>
@@ -21,22 +43,20 @@ Use this template for writing the PR body:
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
 
-## Merge Danger
-
-**Door:** <one-way or two-way>
-
-<optional: description>
-
-**Blast Radius:** <one-word description>
-
-<optional: potential ramifications of merge>
+Closes #<issue>
 ```
 
-## Sections
+- Explain **why** the code is shaped this way; the diff already shows what it says.
+- Use the user's domain language from `GLOSSARY.md`.
+- Name symbols and paths as anchors a reviewer can jump to, and grep each one in the diff before writing it.
+- Write "None." under Evidence when there is nothing to show, as in a pure refactor.
+- End with `Closes #<n>` when the user gave an issue, `Refs #<n>` when the PR only partly addresses it, and nothing when they gave none.
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+Title: a short imperative summary of the change.
 
-### Summary
+Show the title and description to the user and wait for an explicit go-ahead before opening or updating the PR.
+
+## Summary visuals
 
 Pick the smallest view that makes the key point clear.
 
@@ -149,22 +169,8 @@ function expandSkill(command: string): string {
 }
 ```
 
-#### Guidance
+Place each visual next to the short text it supports, and keep only the calls, files, props, states and boundaries needed to make the point. One or two visuals is usual; more overwhelms the reviewer.
 
-Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
+## Evidence
 
-You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
-
-### Evidence
-
-Concrete evidence that the change works. Show a before and after.
-
-Screenshots are S-tier - when the environment is set up for it and the change is visual.
-
-Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
-
-### Merge Danger
-
-Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
-
-The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
+Concrete proof the change works, shown as before and after. Screenshots are best when the change is visual and the environment can take them. Otherwise show real test results or console output: the exact test that failed before and passes now.

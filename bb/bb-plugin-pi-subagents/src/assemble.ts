@@ -133,6 +133,7 @@ function toWorkflow(run: Run, now: number): Workflow {
     failed: journal.failed,
     totalTokens: notification?.totalTokens ?? null,
     error: notification?.error ?? null,
+    result: notification?.resultPreview ?? null,
   };
 }
 

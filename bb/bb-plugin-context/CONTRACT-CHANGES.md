@@ -8,3 +8,8 @@ Append-only log. Each entry: date, who (backend/frontend), what was added to `sr
   otherwise), so messages sent by agents or other threads are not editable even when the
   thread is idle. The field says which reason applies: "Sent by another thread or an agent"
   or "The thread is running".
+- 2026-10-11, backend: `categorySchema.entries[].count` (int). `children` is capped at 10, so a
+  grouped entry had no way to say how many items it held other than a `74×` written into
+  `detail`; the panel showed that next to a share column reading `10`. `count` is the full number
+  of items (1 for an ungrouped entry), `detail` no longer carries the `N×`, and the panel shows
+  `count` in the right column with "N more" under the folded-out children.

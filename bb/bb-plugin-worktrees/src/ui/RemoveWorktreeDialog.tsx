@@ -78,7 +78,7 @@ export function RemoveWorktreeDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Remove worktree {group.label}?</DialogTitle>
-          <DialogDescription className="truncate" title={path}>
+          <DialogDescription className="truncate font-mono text-xs" title={path}>
             {formatHomePathForDisplay(path)}
           </DialogDescription>
         </DialogHeader>

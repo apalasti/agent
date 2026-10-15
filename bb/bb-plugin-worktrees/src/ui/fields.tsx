@@ -136,7 +136,7 @@ export function TaskFields({
   const suggestions = useBranchSuggestions(projectId, from);
   return (
     <div className={cn("grid gap-3", compact ? "grid-cols-1" : "sm:grid-cols-2")}>
-      <div className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 content-start gap-1.5">
         <Label htmlFor={branchId} className="text-xs">
           Branch
         </Label>
@@ -148,11 +148,11 @@ export function TaskFields({
           placeholder="feat/short-name"
           aria-invalid={check.state === "invalid"}
           onChange={(event) => onBranchChange(event.target.value)}
-          className="h-8 font-mono text-sm"
+          className="h-8 font-mono text-sm placeholder:text-subtle-foreground"
         />
         <BranchCheckMessage check={check} />
       </div>
-      <div className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 content-start gap-1.5">
         <Label htmlFor={fromId} className="text-xs">
           Base
         </Label>
@@ -163,7 +163,7 @@ export function TaskFields({
           list={listId}
           placeholder={defaultBase ?? "default branch"}
           onChange={(event) => onFromChange(event.target.value)}
-          className="h-8 font-mono text-sm"
+          className="h-8 font-mono text-sm placeholder:text-subtle-foreground"
         />
         <datalist id={listId}>
           {suggestions.map((name) => (

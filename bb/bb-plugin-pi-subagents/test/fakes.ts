@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, utimes, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -26,6 +26,9 @@ export const lines = (text: string) => text.split("\n").filter((line) => line.tr
 export type Layout = { root: string; bridgeDir: string; piSessions: string; tmp: string; childDir: string; taskDir: string; parentPath: string };
 
 /** Lays the real fixtures out like this machine's disk, with the recorded absolute paths moved under a temp root. */
+/** Server tests pin `now` to 2026-10-08T21:00Z; files written today would look freshly written to them. */
+const SEEDED_AT = new Date("2026-10-08T20:30:00Z");
+
 export async function seedDisk(): Promise<Layout> {
   const root = await mkdtemp(join(tmpdir(), "pi-subagents-test-"));
   const bridgeDir = join(root, "bridge");
@@ -44,5 +47,10 @@ export async function seedDisk(): Promise<Layout> {
     await writeFile(join(childDir, name), relocate(fixture(`sessions/${name}`)));
   for (const name of await readdir(join(FIXTURES, "tasks")))
     await writeFile(join(taskDir, name), relocate(fixture(`tasks/${name}`)));
+  await Promise.all(
+    [parentPath, ...(await readdir(childDir)).map((name) => join(childDir, name)), ...(await readdir(taskDir)).map((name) => join(taskDir, name))].map(
+      (path) => utimes(path, SEEDED_AT, SEEDED_AT),
+    ),
+  );
   return { root, bridgeDir, piSessions, tmp, childDir, taskDir, parentPath };
 }

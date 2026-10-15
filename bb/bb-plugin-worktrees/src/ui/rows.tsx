@@ -427,7 +427,7 @@ export function WorktreeRow({ projectId, group, depth = 0 }: { projectId: string
         {summary ? (
           <Tooltip delayDuration={350} disableHoverableContent>
             <TooltipTrigger asChild>
-              <span role="img" aria-label={summary} title={summary} className="pointer-events-auto flex h-7 shrink-0 items-center gap-1.5 px-0.5">
+              <span role="img" aria-label={summary} className="pointer-events-auto flex h-7 shrink-0 items-center gap-1.5 px-0.5">
                 {dirty > 0 ? <StatusDot status="warning" /> : null}
                 {ahead > 0 || behind > 0 ? (
                   <span className="text-xs tabular-nums text-subtle-foreground">

@@ -21,7 +21,13 @@ export type RecordFact = {
   startedAt: number | null;
   completedAt: number | null;
 };
-export type NotificationFact = { status: string; totalTokens: number | null; durationMs: number | null; error: string | null };
+export type NotificationFact = {
+  status: string;
+  totalTokens: number | null;
+  durationMs: number | null;
+  error: string | null;
+  resultPreview: string | null;
+};
 export type WorkflowLaunch = { runId: string; scriptPath: string; at: number };
 export type ParentFacts = {
   header: { id: string; cwd: string; at: number } | null;
@@ -88,6 +94,7 @@ function notification(details: Details): NotificationFact {
     totalTokens: num(details.totalTokens),
     durationMs: num(details.durationMs),
     error: str(details.error),
+    resultPreview: str(details.resultPreview),
   };
 }
 

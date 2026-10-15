@@ -1,18 +1,5 @@
 import type { CategoryId, ContextWindow, Segment } from "../contract";
-
-function trimmed(value: number, digits: number): string {
-  return value.toFixed(digits).replace(/\.0+$/, "");
-}
-
-/** 999 → "999", 4_120 → "4.1k", 27_183 → "27k", 1_250_000 → "1.3m". */
-export function formatTokens(n: number): string {
-  const abs = Math.abs(n);
-  const sign = n < 0 ? "−" : "";
-  if (abs < 1_000) return `${sign}${Math.round(abs)}`;
-  if (abs < 9_950) return `${sign}${trimmed(abs / 1_000, 1)}k`;
-  if (abs < 999_500) return `${sign}${Math.round(abs / 1_000)}k`;
-  return `${sign}${trimmed(abs / 1_000_000, 1)}m`;
-}
+import { formatTokens } from "../kit";
 
 export function percent(n: number, total: number | null): string | null {
   if (total === null || total <= 0) return null;
@@ -46,18 +33,18 @@ export function usableLimit(window: Pick<ContextWindow, "autoCompactAt" | "conte
 }
 
 export const CATEGORY_FILL: Record<CategoryId, string> = {
-  system: "bg-foreground/45",
+  system: "bg-foreground/55",
   tools: "bg-warning",
-  memory: "bg-foreground/35",
+  memory: "bg-foreground/40",
   skills: "bg-attention",
   user: "bg-pr-merged",
   assistant: "bg-success",
-  thinking: "bg-success/50",
-  toolCalls: "bg-file-accent/50",
+  thinking: "bg-success/70",
+  toolCalls: "bg-file-accent/70",
   toolResults: "bg-file-accent",
-  summary: "bg-pr-merged/50",
-  other: "bg-foreground/25",
-  unattributed: "bg-foreground/25",
+  summary: "bg-pr-merged/70",
+  other: "bg-foreground/30",
+  unattributed: "bg-foreground/30",
   reserved: "bg-foreground/20",
   free: "bg-muted",
   deferred: "bg-foreground/20",
@@ -67,7 +54,7 @@ export function usedTotal(window: ContextWindow, segments: readonly Segment[]): 
   return window.usedTokens ?? segments.filter((s) => s.id !== "reserved").reduce((sum, s) => sum + s.tokens, 0);
 }
 
-/** `27k / 200k (14%)`, with a leading `≈` when the plugin estimated the total. */
+/** `27.2k / 200k (14%)`, with a leading `≈` when the plugin estimated the total. */
 export function usageLabel(window: ContextWindow, used: number): string {
   const approx = window.basis === "estimated" ? "≈" : "";
   const parts = [`${approx}${formatTokens(used)}`];

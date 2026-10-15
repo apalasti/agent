@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { liveLabel, liveState } from "../src/ui/live";
+import { liveState } from "../src/ui/live";
 import { makeAgent, makeStep, T0 } from "./uiFixtures";
 
 describe("liveState", () => {
   it("is starting since the agent started when there are no steps", () => {
     expect(liveState(makeAgent("a", { status: "running", steps: [] }), T0 + 5_000)).toEqual({
-      label: "starting",
+      label: "Starting…",
       since: T0,
       inFlight: false,
     });
@@ -26,22 +26,11 @@ describe("liveState", () => {
 
   it("is thinking since the last step ended", () => {
     const steps = [makeStep({ at: T0, endAt: T0 + 3_000 })];
-    expect(liveState(makeAgent("a", { steps }), T0 + 9_000)).toEqual({ label: "thinking", since: T0 + 3_000, inFlight: false });
+    expect(liveState(makeAgent("a", { steps }), T0 + 9_000)).toEqual({ label: "Thinking…", since: T0 + 3_000, inFlight: false });
   });
 
   it("is thinking since a text step began when it has no end", () => {
     const steps = [makeStep({ kind: "text", at: T0 + 4_000, endAt: null, result: null })];
-    expect(liveState(makeAgent("a", { steps }), T0 + 9_000)).toEqual({ label: "thinking", since: T0 + 4_000, inFlight: false });
-  });
-});
-
-describe("liveLabel", () => {
-  it("adds the time in flight to a running tool call", () => {
-    const steps = [makeStep({ at: T0, endAt: null, summary: "npm test", result: null })];
-    expect(liveLabel(makeAgent("a", { steps }), T0 + 12_000)).toBe("bash: npm test · 12s");
-  });
-
-  it("is just thinking between tool calls", () => {
-    expect(liveLabel(makeAgent("a", { steps: [makeStep()] }), T0 + 12_000)).toBe("thinking");
+    expect(liveState(makeAgent("a", { steps }), T0 + 9_000)).toEqual({ label: "Thinking…", since: T0 + 4_000, inFlight: false });
   });
 });

@@ -55,6 +55,7 @@ export function makeWorkflow(runId: string, overrides: Partial<Workflow> = {}): 
     failed: 0,
     totalTokens: null,
     error: null,
+    result: null,
     ...overrides,
   };
 }

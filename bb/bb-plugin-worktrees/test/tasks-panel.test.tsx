@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { loadPluginApp, renderSlot, type PluginRpcTestHandlers } from "@get-bb/plugin-sdk/testing/app";
 import type { AgentDefaults, rpcContract, ScratchTicket, ScratchView } from "../src/contract";
 import { needsPiWarning } from "../src/ui/tasks/useLaunch";
@@ -42,7 +42,7 @@ const INDEX: ScratchView = {
   piSubagents: { orchestrate: true, tickets: [] },
 };
 
-const PI_WARNING = "Orchestration uses pi subagents; other providers can't run them.";
+const PI_WARNING = "Orchestration needs pi";
 
 function handlers(view: ScratchView = INDEX, defaults: AgentDefaults | null = null) {
   const unused = () => {
@@ -84,8 +84,9 @@ describe("TasksPanel", () => {
     expect(view.getByText("Ship it")).toBeTruthy();
     expect(view.queryByText("Name it")).toBeNull();
     expect(view.getByText("1/3")).toBeTruthy();
-    expect(view.getByText("2 open")).toBeTruthy();
-    expect(view.getByText("Run as one batch")).toBeTruthy();
+    const batch = view.getByRole("article", { name: "demo issues" });
+    expect(within(batch).getByText("2 open")).toBeTruthy();
+    expect(within(batch).getByRole("button", { name: "Orchestrate" })).toBeTruthy();
     expect(view.getByText("Build A")).toBeTruthy();
     expect(view.queryByText("Build C")).toBeNull();
     expect(view.getAllByRole("button", { name: "Run" })).toHaveLength(1);

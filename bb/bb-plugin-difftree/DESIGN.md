@@ -49,24 +49,44 @@ directory's README for what each one is).
 
 ## Surfaces
 
+The UI follows the shared plugin style in `bb/STYLE.md`, built from the kit synced into `src/kit/`
+(replaced the plugin's own dashed status boxes, `bg-warning/10` banner and arbitrary text sizes).
+
 1. **Thread panel tab "Diff tree"** (`threadPanelAction`, `layout: "flush"`).
    Listed in the right panel's new-tab Actions. Contents, top to bottom:
    - Toolbar: scope picker (`Uncommitted` / `All changes vs <base>` /
      `Commits vs <base>`), base-branch picker (searchable, from
-     `diffBranches`; hidden for `Uncommitted`), refresh button.
-   - Summary line: `76 files  +3133 −4256`, plus the merge-base short sha.
-   - Filter input: case-insensitive substring on the path; keeps matching
-     files and their folders, and expands those folders.
-   - Truncation banner when the API capped the list.
-   - The tree. Folder rows: chevron, name with single-child chains compressed
-     (`frontend/src`), `+a −r` right-aligned. File rows: change-kind letter
-     (A/M/D/R, colored), name, `+a −r` (or `binary`). Renamed files show
+     `diffBranches`; hidden for `Uncommitted`), then on the right expand all /
+     collapse all (only while there are files), split view, wrap and refresh. The pickers are
+     compact ghost triggers (`h-6.5 text-xs`, branch in mono). Hovering the base
+     picker shows the merge base (`Merge base 9a94438`) in a `Hint`. The scope menu
+     offers "Reset to default" only when the scope is not already the default.
+   - Truncation warning (a kit `Callout`) when the API capped the list.
+   - Filter row (`h-8`), the tree's header: the kit `PanelInput` (`h-6.5 text-sm`,
+     borderless on `bg-muted/60`, search icon on the 12px gutter; replaced a local
+     `text-xs` field) whose placeholder carries the count (`Filter 76 files`), then the
+     totals `+3,133 −4,256` right-aligned in the tree's stats column. A hairline
+     appears under it only while the tree is scrolled beneath it. Case-insensitive
+     substring on the path; keeps matching files and their folders, and expands those
+     folders. (Replaced a separate summary line under the filter with the file count
+     and merge base, and expand all / collapse all at the field's right.)
+   - The empty state is a `No changes` title alone; the toolbar pickers name the
+     scope (replaced a title over the scope label).
+   - The tree. Rows are `h-6`, inset and rounded like the kit's rows (`mx-1.5
+     rounded-md`, replaced edge-to-edge `h-7` bands). Folder rows: chevron, muted
+     name with single-child chains compressed (`frontend/src`), `+a −r`
+     right-aligned in `text-subtle-foreground`. File rows: change-kind letter (mono;
+     A green, D red, R/C accent, M and T subtle), name, `+a −r` in diff colors (or
+     `binary`). Counts group thousands (`+3,228`), like bb's own Diff panel.
+     (Replaced an orange `font-medium` M and green/red folder totals.) Renamed files show
      `← old/path` muted. Untracked files show `A` with an "untracked" title.
    - Clicking a file row toggles its patch inline under the row, rendered by
-     bb's `experimental_Diff`. Hover reveals an "open file" button
-     (`experimental_openFilePreview` on a workspace target); not shown for
-     deleted files.
-   - Expand all / collapse all.
+     bb's `experimental_Diff`. Hover swaps the row's stats for an
+     "open file" button (always shown on touch; `experimental_openFilePreview`
+     on a workspace target); not shown for deleted files. Keyboard focus keeps
+     the stats, since the focus ring marks the row and `o` opens the file
+     (replaced hover or focus swapping them). The row's path tooltip sits on its
+     name, so it never doubles the button's "Open file" hint.
    - Initial expansion: breadth-first until about 40 rows are visible, so a
      small diff shows fully open and a big one shows its top folders.
    - States: loading, no changes, not a git environment, unavailable (bb's
@@ -110,7 +130,8 @@ skills/difftree/SKILL.md (backend)
 test/*.test.ts          (backend) tree, scope, service (fake DiffSdk over fixtures), cliText
 
 app.tsx                 (frontend) definePluginApp: threadPanelAction "tree", commands.register
-src/ui/DiffTreePanel.tsx (frontend) the tab: toolbar, summary, filter, banner, tree
+src/ui/DiffTreePanel.tsx (frontend) the tab: toolbar, truncation warning, filter row with totals, tree
+src/kit/                synced copy of bb/kit/src (shared style primitives); edit the source, not this
 src/ui/useDiffTree.ts   (frontend) data hook: rpc tree(), DIFF_CHANGED refetch, scope set
 src/ui/TreeRow.tsx      (frontend) one folder or file row
 src/ui/FilePatch.tsx    (frontend) lazy rpc patch() → experimental_Diff
@@ -167,14 +188,30 @@ capped at 200 lines with a "… N more rows" line. `--json` prints `TreeResult`.
 - Sticky open file row: the open file's row pins to the top of the tree while
   its patch scrolls beneath it, so a long patch never loses the path header
   (added in UI round 2; the design said only "clicking a file toggles its patch
-  inline under the row").
-- Indent guides (1px, `bg-border/60`) per depth and a 16px per-level indent,
-  for hierarchy scanability the design's "indentation by depth" did not
-  specify.
+  inline under the row"). Open, the row becomes a flush `h-6` bar with a hairline under it
+  and its folder path in `text-xs` after the name (replaced the plain row on
+  `bg-background`, then an `h-7` bar between two hairlines), so the pinned header
+  still says where the file lives. Its hover wash sits in a `::before` under the
+  text so a translucent wash never lets the scrolled patch show through.
+- Binary, too-large and truncated patches say so in a few words ("Binary file.",
+  "Too large to show.", "Patch truncated.") with an `Open file` link (replaced
+  sentence-long explanations); the truncation warning reads "Showing the first 500
+  files; totals cover only these."
+- Indent guides (1px, `bg-border-hairline`) per depth and a 12px per-level indent
+  (replaced 16px), for hierarchy scanability the design's "indentation by depth"
+  did not specify.
 - Zero stat halves render dim instead of added/removed-colored: `+114 −0` no
   longer shows a red `−0` (UI round 2).
-- The truncation banner uses `role="status"`.
+- The truncation warning uses `role="status"`.
 - Wrap long lines: a toolbar toggle (`TextWrap`, `aria-pressed`) passes `overflow="wrap"` to bb's `Diff`; the choice is kept in `localStorage` (`difftree.wrapLines`). Default stays `scroll`; the design had no wrap control.
+- Split diff view: a toolbar toggle (`Columns2`, `aria-pressed`, the icon and label bb's own diff panel uses) passes `view="split"` to bb's `Diff` for side-by-side patches; kept in `localStorage` (`difftree.splitView`). Default stays `unified`; the design had no view control.
+- The panel reopens per thread as it was left: folders opened or closed by hand, open patches, the filter text and the scroll position are kept in `localStorage` (`difftree.threadViews`, the 50 most recently used threads). A thread not seen before starts with the automatic expansion. Scroll is reapplied while patches load in, until reached, the user scrolls, or 5 s pass. The design reset all of this whenever the panel remounted.
+- Expand unchanged context: `patch` also fetches both full file sides
+  (`environments.diffFile`, old at the merge base or `HEAD`, new at the target) in
+  parallel with the patch and returns them as `contents`; `FilePatch` passes them to
+  `Diff` as `experimental_fullFileContents`, which turns on bb's expand-context
+  controls between hunks. Added/deleted files use an empty side; a side that is
+  missing, non-UTF-8 or over 1 MB gives `contents: null` and the patch renders as before.
 - The CLI shows `?` for untracked files (git's letter), where the panel shows
   `A` with an "untracked" title.
 - `branchesResultSchema.message` (optional) — backend addition, logged in
@@ -204,8 +241,9 @@ capped at 200 lines with a "… N more rows" line. `--json` prints `TreeResult`.
    every ancestor, compresses `frontend/src` into one row, and sorts.
 7. `initialExpanded(root, 40)` picks open folders; `visibleRows(root, expanded)`
    yields rows; `TreeRow` renders `M useWhatIfComparison.ts  +88 −18`.
-8. Click → `FilePatch` calls `rpc.call("patch", { threadId, scope, path })` →
-   `environments.diffPatch` → `<Diff patch=… path=… />`.
+8. Click → `FilePatch` calls `rpc.call("patch", { threadId, scope, path, previousPath,
+   changeKind, mergeBaseRef })` → `environments.diffPatch` plus `environments.diffFile`
+   for each side → `<Diff patch=… path=… experimental_fullFileContents=… />`.
 9. While the agent works, core fires `experimental_thread.events` (≤1/s). The
    server throttles to one `DIFF_CHANGED { environmentId }` per environment per
    4 s, plus one on `thread.idle`. The hook refetches when the environment

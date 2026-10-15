@@ -6,7 +6,7 @@ export type Status = "running" | "ready" | "done" | "warning" | "failed" | "idle
 
 export const STATUS: Record<Status, { glyph: string | null; tone: string; dot: string }> = {
   running: { glyph: "Loading", tone: "text-muted-foreground", dot: "bg-file-accent" },
-  ready: { glyph: "Circle", tone: "text-success-foreground", dot: "bg-success" },
+  ready: { glyph: "Circle", tone: "text-diff-added", dot: "bg-success" },
   done: { glyph: "CircleCheck", tone: "text-muted-foreground", dot: "bg-subtle-foreground" },
   warning: { glyph: "AlertTriangle", tone: "text-warning-text", dot: "bg-warning" },
   failed: { glyph: "CircleX", tone: "text-destructive-text", dot: "bg-destructive" },
@@ -41,11 +41,12 @@ export function StatusDot({ status, label, className }: { status: Status; label?
   );
 }
 
+/** `glyph={false}` drops the icon for every status but running, whose spinner is what tells it apart from done. */
 export function StatusWord({ status, children, glyph = true }: { status: Status; children: ReactNode; glyph?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1", STATUS[status].tone)}>
-      {glyph ? <StatusGlyph status={status} /> : null}
-      {children}
+    <span className={cn("inline-flex items-baseline gap-1 whitespace-nowrap", STATUS[status].tone)}>
+      {glyph || status === "running" ? <StatusGlyph status={status} className={cn("self-center", !glyph && "size-3")} /> : null}
+      <span>{children}</span>
     </span>
   );
 }

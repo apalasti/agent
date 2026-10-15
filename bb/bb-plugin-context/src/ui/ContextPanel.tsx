@@ -14,24 +14,29 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 import type { ContextReport } from "../contract";
 import {
   ActionRow,
   Callout,
+  Chevron,
   DisclosureHeader,
   Dot,
+  formatTokens,
   Group,
   Hint,
+  InlineNote,
   PanelBody,
   PanelFooter,
   PanelState,
+  RowButton,
   SectionLabel,
-  Spinner,
+  StatusWord,
   Words,
 } from "../kit";
-import { Breakdown } from "./Breakdown";
+import { Breakdown, GRID, Num, STATIC_ROW } from "./Breakdown";
 import { useReport } from "./data";
-import { CATEGORY_FILL, formatTokens, isBusy, TONE_TEXT, toneFor, usableLimit, usageLabel, usedTotal } from "./format";
+import { CATEGORY_FILL, isBusy, TONE_TEXT, toneFor, usableLimit, usageLabel, usedTotal } from "./format";
 import { CLEAR_ICON, COMPACT_ICON } from "./icon";
 import { MeterBar } from "./MeterBar";
 import { Turns, type TurnFlash } from "./Turns";
@@ -62,14 +67,14 @@ function ContextWindowSection({
   const aside = <span className={TONE_TEXT[tone]}>{usageLabel(window, used)}</span>;
   const hasBreakdown = report.categories.length > 0;
   return (
-    <section aria-label="Context window" className="pb-2">
-      <header className="space-y-2 pb-1">
+    <section aria-label="Context window" className="pb-1.5">
+      <header className="pb-1.5">
         {hasBreakdown ? (
           <DisclosureHeader title="Context window" aside={aside} open={open} onToggle={() => setOpen((value) => !value)} />
         ) : (
           <SectionLabel aside={aside}>Context window</SectionLabel>
         )}
-        <div className="space-y-2 px-3">
+        <div className="flex flex-col gap-1.5 px-3 pt-1">
           <MeterBar segments={report.segments} total={window.contextWindow} autoCompactAt={window.autoCompactAt} />
           <div data-basis>
             <Words className="text-xs">
@@ -81,10 +86,10 @@ function ContextWindowSection({
             </Words>
           </div>
           {report.notes.length === 0 ? null : (
-            <ul className="space-y-0.5 text-xs text-muted-foreground">
+            <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
               {report.notes.map((note) => (
                 <li key={note} className="flex gap-1.5">
-                  <Icon name="Info" aria-hidden className="mt-px size-3.5 shrink-0" />
+                  <Icon name="Info" aria-hidden className="mt-0.5 size-3 shrink-0" />
                   {note}
                 </li>
               ))}
@@ -99,40 +104,61 @@ function ContextWindowSection({
   );
 }
 
+const LARGEST_SHOWN = 5;
+const LARGEST_MAX = 10;
+
 function LargestItems({ report, onSelectTurn }: { report: ContextReport; onSelectTurn: (turnIndex: number) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const hidden = Math.min(LARGEST_MAX, report.largest.length) - LARGEST_SHOWN;
   return (
     <ul aria-label="Largest items">
-      {report.largest.slice(0, 10).map((item) => {
+      {report.largest.slice(0, expanded ? LARGEST_MAX : LARGEST_SHOWN).map((item) => {
         const turnIndex = item.turnIndex;
         const content = (
           <>
-            <Dot className={CATEGORY_FILL[item.categoryId]} />
-            <span className="min-w-0 max-w-[50%] shrink-0 truncate text-foreground" title={item.label}>
-              {item.label}
-            </span>
-            {item.detail === null ? null : (
-              <span title={item.detail} className="min-w-0 truncate font-mono text-xs text-subtle-foreground">
-                {item.detail}
+            <span className="flex justify-end">
+              <span className="flex size-2.5 items-center justify-center">
+                <Dot className={CATEGORY_FILL[item.categoryId]} />
               </span>
-            )}
-            <span className="ml-auto shrink-0 text-xs tabular-nums text-subtle-foreground">
-              {turnIndex === null ? "" : `#${turnIndex}`}
             </span>
-            <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{formatTokens(item.tokens)}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 max-w-1/2 shrink-0 truncate text-foreground" title={item.label}>
+                {item.label}
+              </span>
+              {item.detail === null ? null : (
+                <span title={item.detail} className="min-w-0 truncate font-mono text-xs text-subtle-foreground">
+                  {item.detail}
+                </span>
+              )}
+              <span className="ml-auto shrink-0 text-xs tabular-nums text-subtle-foreground">{turnIndex === null ? "" : `#${turnIndex}`}</span>
+            </span>
+            <Num>{formatTokens(item.tokens)}</Num>
           </>
         );
         return (
           <li key={`${item.categoryId}-${item.id}`}>
             {turnIndex === null ? (
-              <div className="flex h-7 min-w-0 items-center gap-2 px-3 text-sm">{content}</div>
+              <div className={cn(GRID, STATIC_ROW, "h-6 text-sm")}>{content}</div>
             ) : (
               <Hint label={`Show turn ${turnIndex}`}>
-                <ActionRow onClick={() => onSelectTurn(turnIndex)}>{content}</ActionRow>
+                <ActionRow onClick={() => onSelectTurn(turnIndex)} className={GRID}>
+                  {content}
+                </ActionRow>
               </Hint>
             )}
           </li>
         );
       })}
+      {hidden > 0 ? (
+        <li>
+          <ActionRow aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} className={cn(GRID, "text-xs text-muted-foreground")}>
+            <span className="flex justify-end">
+              <Chevron open={expanded} />
+            </span>
+            <span>{expanded ? "Show fewer" : `${hidden} more`}</span>
+          </ActionRow>
+        </li>
+      ) : null}
     </ul>
   );
 }
@@ -159,10 +185,10 @@ function ConfirmAction({
   const [pending, setPending] = useState(false);
   const trigger = (
     <AlertDialogTrigger asChild>
-      <Button variant="outline" size="sm" disabled={disabledReason !== null || pending}>
+      <RowButton disabled={disabledReason !== null || pending}>
         <Icon name={icon} aria-hidden />
         {label}
-      </Button>
+      </RowButton>
     </AlertDialogTrigger>
   );
   return (
@@ -248,7 +274,7 @@ function Footer({ threadId, used, busy, onChanged }: { threadId: string; used: n
           }
         }}
       />
-      {disabledReason === null ? null : <p className="w-full text-xs text-subtle-foreground">{disabledReason}</p>}
+      {disabledReason === null ? null : <p className="min-w-0 flex-1 truncate text-xs text-subtle-foreground">{disabledReason}</p>}
     </PanelFooter>
   );
 }
@@ -268,6 +294,7 @@ function ReportView({
   const selectTurn = (turnIndex: number) => setFlash((previous) => ({ turnIndex, nonce: (previous?.nonce ?? 0) + 1 }));
   const used = usedTotal(report.window, report.segments);
   const busy = isBusy(report.threadStatus);
+  const busyWithoutTurn = busy && !report.turns.some((turn) => turn.running);
   return (
     <>
       <PanelBody>
@@ -282,18 +309,9 @@ function ReportView({
             <LargestItems report={report} onSelectTurn={selectTurn} />
           </Group>
         )}
-        <Group label="Turns" aria-label="Turns"
-          aside={
-            busy ? (
-              <span className="inline-flex items-center gap-1">
-                <Spinner />
-                running…
-              </span>
-            ) : null
-          }
-        >
+        <Group label="Turns" aria-label="Turns" aside={busyWithoutTurn ? <StatusWord status="running">Running</StatusWord> : null}>
           {report.turns.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-muted-foreground">No messages in the active timeline.</p>
+            <InlineNote>No messages in the active timeline.</InlineNote>
           ) : (
             <Turns
               threadId={threadId}

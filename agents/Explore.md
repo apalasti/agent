@@ -2,8 +2,8 @@
 description: Read-only codebase exploration, at the thoroughness the task specifies
 display_name: Explore
 tools: read, bash, grep, find, ls
-model: claude-bridge/claude-sonnet-5-5
-thinking: low
+model: claude-bridge/claude-haiku-5-5
+thinking: medium
 prompt_mode: replace
 ---
 

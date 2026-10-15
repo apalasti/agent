@@ -140,7 +140,7 @@ const byTokens = <T extends { tokens: number }>(a: T, b: T) => b.tokens - a.toke
 function buildEntries(calibrated: readonly Calibrated[], category: CategoryId, turnOf: (ordinal: number | null) => number | null): Category["entries"] {
   if (!GROUPED.has(category)) {
     return calibrated
-      .map((entry) => ({ ...toEntry(entry, turnOf), children: [] }))
+      .map((entry) => ({ ...toEntry(entry, turnOf), count: 1, children: [] }))
       .sort(byTokens)
       .slice(0, MAX_ENTRIES);
   }
@@ -158,9 +158,10 @@ function buildEntries(calibrated: readonly Calibrated[], category: CategoryId, t
     entries.push({
       id: single?.id ?? `${category}:${label}`,
       label,
-      detail: single?.detail ?? (children.length > 1 ? `${children.length}×` : null),
+      detail: single?.detail ?? null,
       tokens: children.reduce((sum, child) => sum + child.tokens, 0),
       turnIndex: turns.size === 1 ? (children[0]?.turnIndex ?? null) : null,
+      count: children.length,
       children: children.length > 1 ? children.slice(0, MAX_CHILDREN) : [],
     });
   }
@@ -242,7 +243,7 @@ export function composeReport(input: ComposeInput): ContextReport {
       fixedTokens.set(id, (fixedTokens.get(id) ?? 0) + category.tokens);
       const entries = fixed.get(id) ?? [];
       const sourceEntries = category.entries.length > 0 ? category.entries : [{ id: category.id, label: category.label, tokens: category.tokens }];
-      for (const entry of sourceEntries) entries.push({ id: entry.id, label: entry.label, detail: null, tokens: entry.tokens, turnIndex: null, children: [] });
+      for (const entry of sourceEntries) entries.push({ id: entry.id, label: entry.label, detail: null, tokens: entry.tokens, turnIndex: null, count: 1, children: [] });
       fixed.set(id, entries);
     }
     if (T !== null) {

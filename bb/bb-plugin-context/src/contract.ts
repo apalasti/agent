@@ -47,7 +47,8 @@ export const categorySchema = z.object({
   /** Largest first, at most 50. For toolResults: one entry per tool name, with `children`. */
   entries: z.array(
     entrySchema.extend({
-      /** Largest individual items under this entry, at most 10. */
+      /** Number of items under this entry; `children` holds at most 10 of them, largest first. */
+      count: z.number().int(),
       children: z.array(entrySchema),
     }),
   ),

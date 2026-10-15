@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { PluginThreadPanelProps } from "@get-bb/plugin-sdk/app";
 import { agentKey, type ThreadAgents } from "../contract";
-import { CardList } from "./CardList";
+import { Callout, PanelState } from "../kit";
+import { SubagentList } from "./SubagentList";
 import { TranscriptView } from "./TranscriptView";
 import { useNow, useThreadAgents } from "./useThreadAgents";
 import { WorkflowView } from "./WorkflowView";
@@ -14,19 +15,17 @@ export function SubagentsPanel({ threadId }: PluginThreadPanelProps) {
   const { data, error } = useThreadAgents(threadId);
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {error ? (
-        <p role="alert" className="p-3 text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
       {data === null ? (
-        error ? null : <p className="p-3 text-sm text-muted-foreground">Loading…</p>
-      ) : data.agents.length === 0 && data.workflows.length === 0 ? (
-        <p role="status" className="p-3 text-sm text-muted-foreground">
-          No pi subagents or workflows in this thread.
-        </p>
+        error ? <PanelState kind="error">{error}</PanelState> : <PanelState kind="loading">Loading…</PanelState>
       ) : (
-        <Views key={threadId} data={data} />
+        <>
+          {error ? <Callout tone="error">{error}</Callout> : null}
+          {data.agents.length === 0 && data.workflows.length === 0 ? (
+            <PanelState kind="empty">No pi subagents or workflows in this thread.</PanelState>
+          ) : (
+            <Views key={threadId} data={data} />
+          )}
+        </>
       )}
     </div>
   );
@@ -54,5 +53,5 @@ function Views({ data }: { data: ThreadAgents }) {
         />
       );
   }
-  return <CardList data={data} now={now} onOpen={setView} />;
+  return <SubagentList data={data} now={now} onOpen={setView} />;
 }

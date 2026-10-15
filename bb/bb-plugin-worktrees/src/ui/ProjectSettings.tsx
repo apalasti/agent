@@ -6,8 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import type { ProjectConfig, ResolvedConfig } from "../contract";
-import { Spinner } from "../kit";
+import { Mono, Spinner } from "../kit";
 import { errorMessage, useWorktreesRpc } from "./data";
 import { useProjectConfig } from "./fields";
 
@@ -42,6 +43,7 @@ function Field({
   placeholder,
   onChange,
   mono = true,
+  autoFocus = false,
 }: {
   label: string;
   hint?: string;
@@ -49,27 +51,29 @@ function Field({
   placeholder?: string;
   onChange: (value: string) => void;
   mono?: boolean;
+  autoFocus?: boolean;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <Label htmlFor={id} className="text-xs">
         {label}
       </Label>
       <Input
         id={id}
         value={value}
+        autoFocus={autoFocus}
         spellCheck={false}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className={mono ? "h-8 font-mono text-sm" : "h-8 text-sm"}
+        className={cn("h-8 text-sm placeholder:text-subtle-foreground", mono && "font-mono")}
       />
       {hint ? <p className="text-xs text-subtle-foreground">{hint}</p> : null}
     </div>
   );
 }
 
-export function ProjectSettingsForm({ projectId, onSaved }: { projectId: string; onSaved?: () => void }) {
+export function ProjectSettingsForm({ projectId, onSaved, autoFocus = false }: { projectId: string; onSaved?: () => void; autoFocus?: boolean }) {
   const rpc = useWorktreesRpc();
   const { config, error, setConfig } = useProjectConfig(projectId);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -112,6 +116,7 @@ export function ProjectSettingsForm({ projectId, onSaved }: { projectId: string;
         <Field
           label="Base ref"
           hint="New tasks branch from here."
+          autoFocus={autoFocus}
           value={draft.baseRef}
           placeholder={config.effectiveBaseRef}
           onChange={(baseRef) => update({ baseRef })}
@@ -137,21 +142,28 @@ export function ProjectSettingsForm({ projectId, onSaved }: { projectId: string;
           placeholder="none"
           onChange={(teardownCommand) => update({ teardownCommand })}
         />
-      </div>
-      <div className="grid gap-1.5 sm:max-w-[50%]">
-        <Label htmlFor={toolId} className="text-xs">
-          Worktree tool
-        </Label>
-        <select
-          id={toolId}
-          value={draft.tool}
-          onChange={(event) => update({ tool: event.target.value as ProjectConfig["tool"] })}
-          className="h-8 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <option value="auto">Automatic (uses {config.effectiveTool === "gtr" ? "git gtr" : "git worktree"})</option>
-          <option value="gtr">git gtr</option>
-          <option value="git">git worktree</option>
-        </select>
+        <div className="grid content-start gap-1.5">
+          <Label htmlFor={toolId} className="text-xs">
+            Worktree tool
+          </Label>
+          <div className="relative">
+            <select
+              id={toolId}
+              value={draft.tool}
+              onChange={(event) => update({ tool: event.target.value as ProjectConfig["tool"] })}
+              className="h-8 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-8 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <option value="auto">Automatic (uses {config.effectiveTool === "gtr" ? "git gtr" : "git worktree"})</option>
+              <option value="gtr">git gtr</option>
+              <option value="git">git worktree</option>
+            </select>
+            <Icon
+              name="ChevronDown"
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle-foreground"
+            />
+          </div>
+        </div>
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" disabled={!dirty || saving} onClick={() => setDraft(toDraft(config))}>
@@ -179,9 +191,11 @@ export function ProjectSettingsDialog({
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Worktree settings — {projectName}</DialogTitle>
-          <DialogDescription>Used by New task, Remove worktree, and `bb task`.</DialogDescription>
+          <DialogDescription>
+            Used by New task, Remove worktree, and <Mono>bb task</Mono>.
+          </DialogDescription>
         </DialogHeader>
-        <ProjectSettingsForm projectId={projectId} onSaved={onClose} />
+        <ProjectSettingsForm projectId={projectId} onSaved={onClose} autoFocus />
       </DialogContent>
     </Dialog>
   );

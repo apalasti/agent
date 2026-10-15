@@ -50,18 +50,21 @@ export type Agent = z.infer<typeof agentSchema>;
 /** Survives the switch from call id to agent id when a pending call returns. */
 export const agentKey = (agent: Agent) => agent.callId ?? agent.agentId;
 
+export const phaseSchema = z.object({ title: z.string(), detail: z.string().nullable() });
+
 export const workflowSchema = z.object({
   runId: z.string(),
   name: z.string(),
   description: z.string().nullable(),
   status: agentStatusSchema,
-  phases: z.array(z.string()),
+  phases: z.array(phaseSchema),
   startedAt: z.number(),
   endedAt: z.number().nullable(),
   done: z.number(),
   failed: z.number(),
   totalTokens: z.number().nullable(),
   error: z.string().nullable(),
+  result: z.string().nullable(),
 });
 export type Workflow = z.infer<typeof workflowSchema>;
 

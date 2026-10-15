@@ -9,9 +9,24 @@ Plugin id: `worktrees`. Display name: "Worktrees". Icon: `FolderGit` (was `Folde
 
 Styling follows the repo-wide `bb/STYLE.md` and the shared primitives synced into `src/kit/` (was: a plugin-local
 oklch palette for task states, bordered cards in the Tasks panel, and opacity-faded text). The Tasks panel is a
-`CardStack`: per effort a ticket card (name, `done/total`, state counts as words, progress meter, Running / Ready /
-Blocked / collapsible Done rows), an issue-batch card and a hand-off card; an effort with no tickets shows only its
-other cards (was: flush hairline-separated groups, the flush variant A). Details are words, never `·`; sidebar
+`CardStack`: per effort a ticket card (name with `done/total` beside it, a line of kit `Ticks` under it, one per
+ticket coloured by its state, done first and greyed, then Running / Ready / Blocked / collapsible Done rows), an
+issue-batch card and a hand-off card; an effort with no tickets shows only its other cards (was: flush
+hairline-separated groups, the flush variant A). (Ticks replaced a small green progress meter beside `done/total`;
+STYLE.md keeps meters for quantities.) A card's main action sits in its header (Orchestrate after the open count, Hand
+off), so a batch card is its header and its issue rows; issue rows have no status slot, so their numbers start on the
+card's text edge under its title, as open issues carry no dot in the header strip either (was: an empty status slot
+that lined their numbers up with ticket numbers but indented them behind nothing; before that, a state-count words
+line and a full-width meter under the effort name, and a "Run as one batch" line with the button under the rows). The
+panel's header strip is the branch, the non-zero running/ready/blocked counts with their dots, then "N open" issues and
+"N to hand off" as plain words, so ready + open + hand-off adds up to the header pill's number (was: every non-zero
+state count with its dot, done included, which the effort cards' ticks already carry). The footer is two rows: the
+idea field (the kit `PanelInput`, its placeholder names "Chart a new map") with the Chart button at the field's
+height, then the model picker with an inline "Orchestration needs pi" warning
+when it applies (was: a "Chart a new map" heading, the input, the picker with a "⌘-click to start without leaving"
+line, and the pi warning as a fourth line). The ⌘-click hint lives in the tooltips of Run, Orchestrate, Hand off and
+Chart. Ticket rows show their type, "claimed" and blocker tags in the trailing slot, which Run/Open replace on hover
+or focus (was: the type tag before the title and the buttons always shown). Details are words, never `·`; sidebar
 tooltips join with commas.
 
 1. **Sidebar thread list "Worktrees"** (`app.slots.experimental_threadList`).
@@ -265,8 +280,9 @@ the first available provider with models in the order `prefer`, `generalSettings
 bb's global provider order only, which picked Claude Code for workflows whose orchestrate
 template dispatches pi-only subagents.) When the picked provider is not `pi` and the dialog
 offers orchestration (open issues and `piSubagents.orchestrate`) or a frontier ticket whose
-template names a pi subagent, a muted line under the picker says "Orchestration uses pi
-subagents; other providers can't run them." A template names a subagent when it contains a
+template names a pi subagent, the picker row shows "Orchestration needs pi" with a warning
+icon, its tooltip "Orchestration uses pi subagents; other providers can't run them." (was: that
+sentence as a line under the picker). A template names a subagent when it contains a
 `~/.pi/agent/agents/*.md` basename in backticks (orchestrate.md does; no wayfinder template
 does today). When defaults cannot be resolved the picker is hidden and bb's own defaults
 apply. The CLI never sends `request`.
@@ -277,7 +293,8 @@ originPluginId: "worktrees", archived: false, limit: 100})` → keep threads who
 → `liveWorkflowThreads` (newest first wins per ref; an orchestrate ref `e/01,02` covers issues
 `e/01` and `e/02`; metadata `path` must equal the worktree root) → `liveThreads` → the dialog
 shows **Open** (closes, `navigate.toThread`) instead of Run, with **Run again** in a `⋯` menu;
-an issue gets a small Open button beside its status. Archiving the thread brings Run back.
+a live batch shows **Open** in its card header instead of Orchestrate (was: a small Open button beside the
+issue's status). Archiving the thread brings Run back.
 
 **The row badge.** `WorktreeRow` on screen → `PathStore.request` once per refresh epoch (bumped
 by realtime `worktrees-changed` and every 30 s) → RPC `scratchSummary({projectId, path})` →

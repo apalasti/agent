@@ -1,6 +1,6 @@
-import { Card, CardHeader, Mono, Row, RowButton, RowTitle, Words } from "../../kit";
+import { Card, CardHeader, Hint, Row, RowButton, RowTitle } from "../../kit";
 import type { EffortModel } from "./model";
-import { CARD_ROW } from "./TicketRow";
+import { TicketNumber } from "./TicketRow";
 import type { Modifiers } from "./useLaunch";
 
 export function BatchCard({
@@ -18,31 +18,39 @@ export function BatchCard({
 }) {
   if (batch.open.length === 0) return null;
   const { threadId } = batch;
+  const action =
+    threadId !== null ? (
+      <RowButton aria-label={`Open ${slug} batch thread`} onClick={() => onOpenThread(threadId)}>
+        Open
+      </RowButton>
+    ) : (
+      <Hint label="Run every open issue as one batch. ⌘-click to stay here">
+        <RowButton disabled={busy !== null} onClick={onOrchestrate}>
+          {busy === `${slug}/orchestrate` ? "Starting…" : "Orchestrate"}
+        </RowButton>
+      </Hint>
+    );
   return (
     <Card label={`${slug} issues`}>
-      <CardHeader title={`${slug} issues`} aside={`${batch.open.length} open`} />
-      <Words>Run as one batch</Words>
-      <ul className="mt-3">
+      <CardHeader
+        title={`${slug} issues`}
+        aside={
+          <>
+            <span>{batch.open.length} open</span>
+            {action}
+          </>
+        }
+      />
+      <ul className="mt-1">
         {batch.open.map((issue) => (
           <li key={issue.ref}>
-            <Row className={CARD_ROW}>
-              <Mono className="w-5 shrink-0 tabular-nums text-muted-foreground">{issue.number}</Mono>
+            <Row inset={false}>
+              <TicketNumber>{issue.number}</TicketNumber>
               <RowTitle title={issue.title}>{issue.title}</RowTitle>
             </Row>
           </li>
         ))}
       </ul>
-      <div className="mt-2">
-        {threadId !== null ? (
-          <RowButton aria-label={`Open ${slug} batch thread`} onClick={() => onOpenThread(threadId)}>
-            Open
-          </RowButton>
-        ) : (
-          <RowButton disabled={busy !== null} onClick={onOrchestrate}>
-            {busy === `${slug}/orchestrate` ? "Starting…" : "Orchestrate"}
-          </RowButton>
-        )}
-      </div>
     </Card>
   );
 }

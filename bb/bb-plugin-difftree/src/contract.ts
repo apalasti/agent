@@ -71,11 +71,32 @@ export const treeInputSchema = z.object({
 });
 export type TreeInput = z.infer<typeof treeInputSchema>;
 
-export const patchInputSchema = z.object({ threadId, scope: scopeSchema, path: z.string().min(1) });
+export const patchInputSchema = z.object({
+  threadId,
+  scope: scopeSchema,
+  path: z.string().min(1),
+  /** The file's identity in the tree; without changeKind (and mergeBaseRef for a base scope) the result has no `contents`. */
+  previousPath: z.string().nullable().optional(),
+  changeKind: changeKindSchema.optional(),
+  mergeBaseRef: z.string().nullable().optional(),
+});
 export type PatchInput = z.infer<typeof patchInputSchema>;
 
+const fileSideSchema = z.object({ path: z.string(), content: z.string() });
+
+/** Both complete sides of a file, the shape bb's Diff takes to offer expand-context controls. */
+export const fullContentsSchema = z.object({ old: fileSideSchema, new: fileSideSchema });
+export type FullContents = z.infer<typeof fullContentsSchema>;
+
 export const patchResultSchema = z.discriminatedUnion("outcome", [
-  z.object({ outcome: z.literal("available"), path: z.string(), patch: z.string(), truncated: z.boolean() }),
+  z.object({
+    outcome: z.literal("available"),
+    path: z.string(),
+    patch: z.string(),
+    truncated: z.boolean(),
+    /** Null when either side could not be loaded as text; the patch then renders without expansion. */
+    contents: fullContentsSchema.nullable().optional(),
+  }),
   z.object({ outcome: z.literal("unavailable"), path: z.string(), message: z.string() }),
 ]);
 export type PatchResult = z.infer<typeof patchResultSchema>;

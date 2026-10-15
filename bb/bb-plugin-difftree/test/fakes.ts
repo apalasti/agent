@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 import type { ChangedFile, Scope } from "../src/contract";
 import type { DiffTarget } from "../src/scope";
 import type {
+  DiffFileQuery,
   DiffSdk,
   EnvironmentDiffBranchesResult,
+  EnvironmentDiffFileResult,
   EnvironmentDiffFilesResult,
   EnvironmentDiffPatchResult,
   EnvironmentStatusResult,
@@ -48,6 +50,8 @@ export class FakeDiffSdk implements DiffSdk {
     [`${CHECKOUT} uncommitted`, fixture("agent.all.json")],
   ]);
   patchResult: EnvironmentDiffPatchResult | Error = fixture("nu.patch.json");
+  /** Keyed `${side}:${path}`; a missing side throws like bb does for a path absent at that revision. */
+  fileSides = new Map<string, string | EnvironmentDiffFileResult>();
   calls: { method: string; args: unknown[] }[] = [];
 
   async environmentIdOf(threadId: string) {
@@ -78,6 +82,13 @@ export class FakeDiffSdk implements DiffSdk {
     this.calls.push({ method: "patches", args: [environmentId, target, paths] });
     if (this.patchResult instanceof Error) throw this.patchResult;
     return this.patchResult;
+  }
+  async fileSide(environmentId: string, query: DiffFileQuery) {
+    this.calls.push({ method: "fileSide", args: [environmentId, query] });
+    const side = this.fileSides.get(`${query.side}:${query.path}`);
+    if (side === undefined) throw new Error(`path_not_found: ${query.path}`);
+    if (typeof side !== "string") return side;
+    return { path: query.path, content: side, contentEncoding: "utf8" as const, sizeBytes: side.length };
   }
 
   callsTo(method: string) {

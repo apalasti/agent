@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useBbNavigate, useSdk } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,9 +11,8 @@ import { Icon } from "@/components/ui/icon";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { CourseChange, Turn } from "../contract";
-import { Callout, Meter, RowMenuTrigger, StatusWord, Words } from "../kit";
+import { Callout, formatTokens, Meter, Row, RowButton, RowMenuTrigger, RowTitle, StatusWord, Tag, Words } from "../kit";
 import { CourseChangeRow } from "./CourseChangeRow";
-import { formatTokens } from "./format";
 import { FORK_ICON } from "./icon";
 
 export type TurnFlash = { turnIndex: number; nonce: number };
@@ -51,12 +49,8 @@ function added(turn: Turn): string | null {
 function MiniBar({ tokens, contextWindow }: { tokens: number | null; contextWindow: number | null }) {
   const known = tokens !== null && contextWindow !== null && contextWindow > 0;
   return (
-    <span aria-hidden="true" className="hidden w-12 shrink-0 @[22rem]:block">
-      <Meter
-        segments={[{ value: known ? tokens : 0, className: "bg-foreground/45" }]}
-        max={known ? contextWindow : 1}
-        label="Context after this turn"
-      />
+    <span aria-hidden="true" className="block w-10">
+      {known ? <Meter segments={[{ value: tokens, className: "bg-foreground/45" }]} max={contextWindow} label="Context after this turn" /> : null}
     </span>
   );
 }
@@ -107,13 +101,12 @@ function RewindEditor({
     }
   };
   return (
-    <div className="space-y-2 bg-surface-recessed px-3 py-3" role="group" aria-label={`Edit turn ${turn.index}`}>
+    <div className="mx-3 my-1 flex flex-col gap-1.5 rounded-md bg-surface-recessed p-1.5" role="group" aria-label={`Edit turn ${turn.index}`}>
       <Textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
         aria-label={`Message for turn ${turn.index}`}
-        rows={Math.min(10, Math.max(3, text.split("\n").length))}
-        className="text-sm"
+        className="field-sizing-content max-h-48 min-h-0 resize-none text-sm"
         autoFocus
       />
       {turn.textTruncated ? (
@@ -121,25 +114,26 @@ function RewindEditor({
           This message was too long to load in full; only its beginning is shown and Rerun sends exactly this text.
         </Callout>
       ) : null}
-      <div data-rewind-summary>
-        <Words className="text-xs">
-          {rewindSummary(turn, lastIndex, current).map((part) => (
-            <span key={part}>{part}</span>
-          ))}
-        </Words>
-      </div>
-      <div className="flex items-center justify-end gap-2">
-        {blocker === null ? null : <span className="mr-auto text-xs text-subtle-foreground">{blocker}</span>}
-        <Button variant="ghost" size="sm" onClick={onClose} disabled={pending}>
-          Cancel
-        </Button>
-        <Button
-          size="sm"
-          onClick={rerun}
-          disabled={pending || blocker !== null || text.trim() === ""}
-        >
-          {pending ? "Rerunning…" : "Rerun"}
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {blocker === null ? (
+          <div data-rewind-summary>
+            <Words className="text-xs">
+              {rewindSummary(turn, lastIndex, current).map((part) => (
+                <span key={part}>{part}</span>
+              ))}
+            </Words>
+          </div>
+        ) : (
+          <span className="text-xs text-subtle-foreground">{blocker}</span>
+        )}
+        <div className="ml-auto flex items-center gap-1.5">
+          <RowButton variant="ghost" onClick={onClose} disabled={pending}>
+            Cancel
+          </RowButton>
+          <RowButton variant="default" onClick={rerun} disabled={pending || blocker !== null || text.trim() === ""}>
+            {pending ? "Rerunning…" : "Rerun"}
+          </RowButton>
+        </div>
       </div>
     </div>
   );
@@ -204,43 +198,45 @@ function TurnRow({
   const delta = added(turn);
   return (
     <li data-turn={turn.index} aria-label={`Turn ${turn.index}`}>
-      <div
+      <Row
+        muted={greyed}
         className={cn(
-          "group/row flex min-h-7 min-w-0 items-center gap-2 px-3 py-1 text-sm transition-colors duration-700",
-          flashing ? "bg-state-active" : "hover:bg-state-hover hover:duration-0",
-          greyed && "text-muted-foreground",
+          "transition-colors duration-700 hover:duration-0",
+          flashing && "bg-state-active hover:bg-state-active",
         )}
+        meta={<MiniBar tokens={turn.tokensAfter} contextWindow={contextWindow} />}
+        actions={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <RowMenuTrigger label={`Actions for turn ${turn.index}`} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" mobileTitle={`Turn ${turn.index}`}>
+              <TurnMenuItem label="Edit from here…" icon="Edit" blocker={editBlocked} onSelect={() => setEditing(true)} />
+              <TurnMenuItem label="Fork from here" icon={FORK_ICON} blocker={forkBlocked} onSelect={fork} />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
       >
         <span className="w-7 shrink-0 text-xs tabular-nums text-subtle-foreground">#{turn.index}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className={cn("truncate", greyed ? "text-muted-foreground" : "text-foreground")} title={turn.preview}>
-            {displayPreview(turn.preview)}
+        <RowTitle title={turn.preview}>{displayPreview(turn.preview)}</RowTitle>
+        {turn.running ? (
+          <span className="shrink-0 text-xs">
+            <StatusWord status="running">Running</StatusWord>
           </span>
-          {turn.running ? (
-            <span className="text-xs">
-              <StatusWord status="running">running</StatusWord>
-            </span>
-          ) : greyed ? (
-            <span className="text-xs text-subtle-foreground">{turn.state === "summarized" ? "summarized by compaction" : "cleared"}</span>
-          ) : null}
-        </span>
-        <span className="hidden w-14 shrink-0 text-right text-xs tabular-nums text-subtle-foreground @[18rem]:inline" title="Added by this turn">
+        ) : greyed ? (
+          <span className="sr-only shrink-0 @[26rem]:not-sr-only">
+            <Tag title={turn.state === "summarized" ? "Summarized by compaction" : "Cleared from the context"}>
+              {turn.state === "summarized" ? "summarized" : "cleared"}
+            </Tag>
+          </span>
+        ) : null}
+        <span className={cn("hidden w-14 shrink-0 text-right text-xs tabular-nums @[18rem]:inline", !greyed && "text-muted-foreground")} title="Added by this turn">
           {delta ?? ""}
         </span>
-        <span className="w-10 shrink-0 text-right text-xs tabular-nums" title="Context after this turn">
+        <span className="w-11 shrink-0 text-right text-xs tabular-nums" title="Context after this turn">
           {turn.tokensAfter === null ? "" : formatTokens(turn.tokensAfter)}
         </span>
-        <MiniBar tokens={turn.tokensAfter} contextWindow={contextWindow} />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <RowMenuTrigger label={`Actions for turn ${turn.index}`} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" mobileTitle={`Turn ${turn.index}`}>
-            <TurnMenuItem label="Edit from here…" icon="Edit" blocker={editBlocked} onSelect={() => setEditing(true)} />
-            <TurnMenuItem label="Fork from here" icon={FORK_ICON} blocker={forkBlocked} onSelect={fork} />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      </Row>
       {editing ? (
         <RewindEditor
           threadId={threadId}

@@ -34,7 +34,7 @@ async function openCard(button: HTMLElement) {
 describe("Context ring", () => {
   it("names the numbers and draws the ring against the window", async () => {
     const rendered = renderSlot(await ringAction(), {}, { composer: threadScope, rpc: rpcHandlers({ meter: () => makeMeter() }) });
-    const button = await rendered.findByRole("button", { name: "Context: 13% used, 26k of 200k tokens" });
+    const button = await rendered.findByRole("button", { name: "Context: 13% used, 26.1k of 200k tokens" });
     expect(button.textContent).toBe("13%");
     expect(button.querySelector("svg")!.hasAttribute("data-dashed")).toBe(false);
     expect(rendered.inspection.rpcCalls).toEqual([{ method: "meter", input: { threadId: "thr_1" } }]);
@@ -54,11 +54,11 @@ describe("Context ring", () => {
       composer: threadScope,
       rpc: rpcHandlers({ meter: () => makeMeter({}, { basis: "estimated", usedTokens: 16_400, recomputing: true }) }),
     });
-    const button = await rendered.findByRole("button", { name: "Context: about 8% used, 16k of 200k tokens" });
+    const button = await rendered.findByRole("button", { name: "Context: about 8% used, 16.4k of 200k tokens" });
     expect(button.textContent).toBe("≈8%");
     expect(button.querySelector("svg")!.hasAttribute("data-dashed")).toBe(true);
     const card = await openCard(button);
-    expect(card.querySelector("[data-headline]")!.textContent).toBe("≈16k / 200k (8%)recomputingautocompact at 167k");
+    expect(card.querySelector("[data-headline]")!.textContent).toBe("≈16.4k / 200k (8%)RecomputingAutocompact at 167k");
   });
 
   it("renders nothing when there is no basis", async () => {
@@ -110,13 +110,13 @@ describe("Context ring", () => {
     expect(rendered.inspection.rpcCalls.map((call) => call.method)).toEqual(["meter"]);
 
     const card = await openCard(button);
-    expect(card.querySelector("[data-headline]")!.textContent).toBe("26k / 200k (13%)autocompact at 167k");
+    expect(card.querySelector("[data-headline]")!.textContent).toBe("26.1k / 200k (13%)Autocompact at 167k");
     const categories = Array.from(card.querySelectorAll('[aria-label="Used context"] li')).map((li) => li.textContent);
     expect(categories).toEqual([
       "Tool results6.7k26%",
       "Skills6.3k24%",
       "Tool definitions5.2k20%",
-      "System prompt3.6k14%",
+      "System prompt3.7k14%",
       "Assistant text2.1k8%",
       "Your messages1.2k5%",
       "Memory files9364%",
@@ -139,7 +139,7 @@ describe("Context ring", () => {
       composer: threadScope,
       rpc: rpcHandlers({ meter: () => makeMeter({}, { usedTokens: used }) }),
     });
-    await rendered.findByRole("button", { name: /26k of 200k/ });
+    await rendered.findByRole("button", { name: /26\.1k of 200k/ });
     used = 41_000;
     await rendered.behavior.emitRealtime(CONTEXT_CHANGED, { threadId: "thr_other" });
     expect(rendered.inspection.rpcCalls.length).toBe(1);

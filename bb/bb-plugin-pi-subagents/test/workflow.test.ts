@@ -3,17 +3,22 @@ import { parseJournal, parseMeta } from "../src/workflow";
 import { fixture } from "./fakes";
 
 describe("parseMeta", () => {
-  it("reads name, description and phase titles from a real script", () => {
+  it("reads name, description and phases from a real script", () => {
     expect(parseMeta(fixture("tasks/wf_98928077532b.workflow.js"))).toEqual({
       name: "demo-repo-tour",
       description: "Demo: map three areas of this repo in parallel, suggest one improvement each, then synthesize",
-      phases: ["Map", "Suggest", "Synthesize"],
+      phases: [
+        { title: "Map", detail: "one reader per area, structured output" },
+        { title: "Suggest", detail: "one improvement per area, runs as soon as its map is done" },
+        { title: "Synthesize", detail: "single agent merges everything" },
+      ],
     });
   });
 
   it("ignores titles and names outside the meta object", () => {
     const meta = parseMeta(fixture("tasks/wf_95958c48bb8e.workflow.js"));
-    expect(meta).toMatchObject({ name: "migrate-bb-plugins-to-pi", phases: ["Build", "Review"] });
+    expect(meta.name).toBe("migrate-bb-plugins-to-pi");
+    expect(meta.phases.map((phase) => phase.title)).toEqual(["Build", "Review"]);
   });
 
   it("accepts double quotes and backticks, and a meta without phases", () => {
@@ -22,6 +27,13 @@ describe("parseMeta", () => {
       description: "d",
       phases: [],
     });
+  });
+
+  it("leaves detail null for a phase that has only a title", () => {
+    expect(parseMeta('export const meta = { name: "n", phases: [{ title: "A" }, { detail: "orphan" }, { title: "B", detail: "b" }] }').phases).toEqual([
+      { title: "A", detail: null },
+      { title: "B", detail: "b" },
+    ]);
   });
 
   it("has nothing for a script without meta", () => {
