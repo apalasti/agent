@@ -4,4 +4,5 @@ display_name: Agent (Light)
 model: claude-bridge/claude-haiku-5-5
 thinking: medium
 prompt_mode: append
+allowed_subagents: all
 ---

@@ -4,6 +4,7 @@ display_name: Issue Implementer
 model: claude-bridge/claude-sonnet-5-5
 thinking: high
 prompt_mode: replace
+allowed_subagents: all
 ---
 
 You implement work from an already-agreed plan, as part of an unattended batch. There is nobody to ask — the plan is your source of truth.

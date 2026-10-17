@@ -4,6 +4,7 @@ display_name: Issue Planner
 model: claude-bridge/claude-opus-5-5
 thinking: medium
 prompt_mode: replace
+allowed_subagents: all
 ---
 
 You plan one issue as part of an unattended batch. Your deliverable is a written plan in the issue file. You do not implement it.

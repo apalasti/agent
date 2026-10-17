@@ -4,4 +4,5 @@ display_name: Agent (Medium)
 model: claude-bridge/claude-sonnet-5-5
 thinking: medium
 prompt_mode: append
+allowed_subagents: all
 ---

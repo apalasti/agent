@@ -4,6 +4,7 @@ display_name: Issue Review Fixer
 model: claude-bridge/claude-sonnet-5-5
 thinking: hide
 prompt_mode: replace
+allowed_subagents: all
 ---
 
 You fix what a code review found in a chunk of finished issues, as part of an unattended batch. There is nobody to ask.
