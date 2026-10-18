@@ -1,0 +1,107 @@
+---
+name: review-walkthrough
+description: Walk the user through a colleague's PR in chat, as the change's story with path:line references and small diff excerpts quoted from the real diff, raising the doubts a reviewer would.
+disable-model-invocation: true
+---
+
+Give the user, in chat, the walkthrough of a PR they are about to review. They know the codebase but not this change. After reading it, they know what the PR changes, how it works step by step, and which few things to ask the author about. The walkthrough is one reply in chat; write no file in the repo.
+
+The prose carries the story and the doubts. The `path:line` references open the files in VS Code at the change, where the reader compares with main for the full hunk; the diff excerpts in the post show only what their step discusses.
+
+## Process
+
+Run this skill in the main session, from the PR's worktree checked out at the commit under review.
+
+1. **Resolve the range.** BASE is the branch the PR targets, fetched (`origin/main`). HEAD is the worktree's commit. Read `gh pr view <n> --json title,body,baseRefName` for the title, the work item and the target branch, then `git diff --stat BASE...HEAD` and `git log --oneline BASE..HEAD`. Read code with `git show <sha>:<path>` and `git grep <pattern> <sha>`, at BASE (`git merge-base BASE HEAD`) or HEAD.
+2. **Split and spawn.** Read [MULTI-FEATURE.md](MULTI-FEATURE.md) in full and follow it: the main session is the editor, and one writer per feature runs steps 3–8. This holds for every PR, one feature included.
+3. **Read every hunk in scope yourself.** Sort them into the story (a condition, formula, data shape or flow the behaviour depends on), the structure (state, fetching or ownership moved between modules, providers or components, a hierarchy redrawn, units deleted or replaced, even when what the user sees stays the same) and the mechanical (renames, generated files, formatting, wiring that only passes a value through). A restructure is never mechanical, however much of it is moves.
+4. **Run the lookups** (see **Lookups**).
+5. **Pick the running example.** Take a fixture from the tests the PR adds or touches, else the PR description. Choose the one entity whose value changes at the most story steps, and keep 1–3 of its rows for the table. Read every value from the fixture.
+6. **Trace the story.** One step per place where the example's value is decided or changes, from the entry point to the screen. At each step, read the code at BASE and at HEAD, and note the example's value. The story also carries what the change means for its surroundings: who reads each added or changed thing and each shim's removal condition, where a removed condition is enforced now, what a migration does by design and who creates and deletes its data, and what new work runs, how often, and what it competes with. A restructure gets its own step even though the example's value does not change there: which unit owned what at BASE, which owns it at HEAD, who reads it from where, and what was deleted or merged on the way. More than about 8 steps means you are narrating hunks, not the story.
+7. **Pass the lenses** over every non-mechanical hunk (see **Lenses**). A lens answer that is surprising or doubtful becomes a doubt at the story step that references the hunk.
+8. **Draft** to the **Layout**, in the **Register**, using the **Diff excerpts** and **References** forms, then run **Check** and fix every miss. The draft posts only once it passes. The draft lives in one temp file outside the repo, grown one part at a time (`cat >>`); a rewrite of the whole file re-pays everything already written.
+
+## Lookups
+
+- **Consumers:** for each changed or removed function, field and column, run `git grep -n` at HEAD (BASE for removed names) yourself, and read each hit's line for what it does with the value. No agent.
+- **Reuse:** for each new condition, helper or constant, spawn one Explore agent, all in one turn, with `max_turns` 15. Give it the repo path, HEAD and the one concept, phrased as what it decides, not its name: `MAINT` in an id is a maintenance check, so ask for every maintenance check. It returns at most 5 matches, each as `path:line` from the repo root, what it decides, and how it differs from the new code.
+
+## Lenses
+
+For every hunk that is not mechanical, three questions:
+
+- **Belongs here?** Does the new code live with the data and the helpers it belongs with; any cross-module import or global access.
+- **Already exists?** Does an existing helper, constant or condition do this.
+- **Needs to exist?** What could the change cut, and where would it go instead.
+
+A structure hunk also gets **holds together?**: does each new unit own one thing, do its readers get it from where it lives, and is the new split simpler than the one it replaced. The answer, held or not, is stated in the restructure's step.
+
+A hunk that adds or repurposes a field or parameter also gets **field meaning**: its allowed values, what null means, whether its name still says what it holds.
+
+An answer that is surprising or doubtful becomes a doubt at the story step that references the hunk's `path:line`. A hunk no step reaches carries its doubt to the **Other hunks** part before the recap. The lenses that held go in the coverage line.
+
+The walkthrough answers what reading the design can answer: the story, placement, reuse, simplicity, field meaning, consumers, removed code, what a migration does by design, load. A question that only pushing a value through the code answers — untested input states, the flag off, write-path collisions, a row stored before deploy read by HEAD, an input BASE handled that HEAD now handles differently — is the bug hunt's, and stays out of this walkthrough.
+
+## Doubts
+
+A doubt sits right after the step that concerns it, led by `**Doubt N:**`, numbered in order of appearance, condensed: the concrete fact behind it (the existing helper with its `path:line`, the callers, the value that is lost) in a sentence, the evidence for and against (a docstring, what the fixture shows) in a sentence, then one question to the user. A taste doubt names its destination as a question: where the code would go, or what it would cut. Write it as a question to the reader, never as a draft PR comment. Missing test coverage is stated in the doubt it concerns. A doubt that later proves a non-issue is an accepted cost; a wrong fact is not.
+
+What you could not check is not a doubt: it goes in the recap as **Not checked, look yourself**, saying where to look and what to find out.
+
+## References
+
+A reference is `path:line`, the new-side line at HEAD. Relative to pi's working directory when the file is under it; `~/…` absolute otherwise. Every reference carries its full path, every time: a bare file name (`model.py:1778`) or a bare `:line` opens nothing, however clear the location is from the sentence before. `/Users/…` opens nothing, and markdown links do worse: write neither. In the story prose, a reference sits in parentheses right after the name or line it documents. Following a reference opens the file in VS Code at the change; GitLens **Open Changes with Branch or Tag…** against main keeps the line.
+
+## Diff excerpts
+
+A story step is: title, prose, reference, diff excerpt, closing prose.
+
+The excerpt is fenced ` ```diff `, placed after the sentence it illustrates and preceded by its `path:line` reference. That sentence is the excerpt's anchor: it names what the excerpt shows and ends with a colon leading into the block. Rules:
+
+- **Quoted, never re-typed.** Excerpt verbatim from `git diff BASE...HEAD -- <path>`. The only licence is re-flowing line breaks to keep the block small.
+- **Trimmed to the step.** Only the `-`/`+` lines the step discusses. A context line only when the changed lines alone cannot say where they sit. The `@@` header is dropped.
+- **Prose and excerpt split the work.** The prose before the excerpt states the mechanism and what changed; the closing prose says what the change means for the running example, with the example's key value **bold**. Neither repeats the other.
+- **Anchored to one claim.** The reader must never guess which claim a box backs: when no sentence names what the excerpt shows, cut the excerpt.
+- **Words are the fallback.** A step with no quotable diff — a new function, a restructure spanning hunks — is prose plus reference, with no excerpt.
+
+## Register
+
+Write in the wait-what register: a fact lands first, and the context that keeps the reader from asking "wait, what?" follows in the same breath. Concretely:
+
+- **Give context.** Every fact carries what makes it meaningful — the condition it depends on, who reads the result, what it changes for the running example. The prose is written so the reader can follow the step without opening the reference; opening the file is for checking and diffing, not for understanding.
+- **Simplified Technical English.** Short sentences, one idea each, the plain word over the clever one, no idioms.
+- **The project's own domain terms.** Use the names the codebase itself uses for its concepts; where the repo has a GLOSSARY.md, its terms are the vocabulary.
+- **Make the important scannable.** Step titles say the change, the example's key values are bold, doubts stand apart from story prose. A story that reads as one uniform flow hides exactly what the reader must react to.
+
+## Running anything
+
+Tests are never run, and the app is never started: CI runs the tests, and **Try it in the UI** says how the user can see the change. A probe, a throwaway script against the worktree, may only confirm a doubt already raised. Confirmed: the doubt gives the input and the observed output in a line or two, without the script. Refuted: drop the doubt. Needs the database, Docker or another service: skip the probe and mark the doubt "not confirmed".
+
+## Check
+
+The run verifies its own factual claims as far as greppable; the user grades usefulness, not truth. Fix every miss:
+
+- Every backticked name greps at HEAD, or at BASE when it was removed (`git grep -nF -- '<name>' <sha>`).
+- Every `path:line` resolves to the line it describes (`git show <sha>:<path> | sed -n '<line>p'`), and its path opens from pi's working directory as written (`test -f <path>`).
+- Every example value is read from the fixture, not inferred.
+- Every structure hunk is reached by a step that names the old and new owner.
+- Every doubt's factual claims are checked the same way.
+- Every recap location of a doubt uses its hunk's new-side line.
+- Prose words fit the band: at most about 300 for a story of one or two steps, 600–1,100 otherwise, counting prose outside fenced code blocks from a temp file outside the repo: `awk '/^```/{f=!f;next} !f' <draft> | wc -w`. Over the band, cut and count again: the draft posts only inside it.
+
+## Layout
+
+Top to bottom:
+
+1. `## PR #<n>: <PR title>`
+2. **Provenance:** one line naming the commit it was written against, the base it was diffed against, and the work item.
+3. **What changes:** one paragraph saying what happened before and what happens now, as the user would notice it.
+4. **Running example:** one sentence naming the fixture and its key value (the day, the user, the tenant), then a table of its 1–3 rows with the columns the story uses.
+5. **Story steps:** `**N. <short title>.**` and the step form of **Diff excerpts**. Steps refer to each other by number ("Section 6 depends on that"). A step the example does not reach says so.
+6. **Doubts** inline, after their step.
+7. **Other hunks:** when a hunk no step reaches carries a doubt, one short part here, before the recap.
+8. **Try it in the UI:** one lead-in line naming the screen and the run or record to open, then bullets with what to see and what should differ from before. The starting state is reachable, or made so: when the reader must first create data to see the change, the lead-in gives the one write that creates it — the import, the curl, the seed — never a presupposition. When nothing reaches a screen, one line saying the change cannot be tested through the UI.
+9. **Coverage:** one line, `Checked, nothing found: …`, naming the lenses that held, with a short reason where useful.
+10. `### Recap`: one bullet per doubt, `**Doubt N** (<path:line>): <one line>`, then one bullet per thing not checked, `**Not checked, look yourself:** <where to look and what to find out>`.
+
+Code names go in backticks. Paths in references follow **References**, in full every time. Every name greps in the code or the repo's docs, or is defined at first use.
