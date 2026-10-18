@@ -31,6 +31,8 @@ Look for the originating spec, in this order:
 
 ### 3. Spawn both reviewers in parallel
 
+Issue both Agent calls in one response with `run_in_background: false`, and aggregate the reports they return.
+
 - **`standards-reviewer`**: the diff command and commit list.
 - **`spec-reviewer`**: the diff command, commit list, and the spec's path or fetched contents.
 

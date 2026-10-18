@@ -25,6 +25,8 @@ Format a round like so:
 ✅ **<title>**: <the answer the facts decide>. Evidence: <what you checked>. Say so to overrule.
 ```
 
+Word each question so "yes" accepts your recommended answer.
+
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
 Finding _facts_ is your job, never the user's. Before asking a question, name what it takes for granted: how things behave today, what already exists, what something would cost. Each of those you have not checked in the environment is an unsettled prerequisite: dispatch a sub-agent to check it, and hold the question until it reports. A question built on an unchecked assumption is not a decision; it is your guess handed to the user to own. Questions whose prerequisites are all settled go out now, without waiting.

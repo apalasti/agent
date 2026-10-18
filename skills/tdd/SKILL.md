@@ -19,7 +19,7 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for where moc
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at agreed seams.** The plan or PRD names the seams under test; where neither does, write them down and confirm them with the user before the first test. Agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+**Test only at agreed seams.** The plan or PRD names the seams under test; where neither does, write them down, each with a one-line note on what it catches and what it misses, and confirm them with the user before the first test. Agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
 
 When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), invoke the `codebase-design` skill for the vocabulary. It is a reference to consult, not a session to run.
 

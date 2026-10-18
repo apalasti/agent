@@ -1,12 +1,12 @@
 # Ledger
 
-**Last compared:** `d81f3a1` (upstream release v1.3). Matt's paths below are relative to `mattpocock-skills/skills/skills/`.
+**Last compared:** `49dd158` (2026-10-18, upstream changes since `d81f3a1` only; no whole-pair review, no candidates). Matt's paths below are relative to `mattpocock-skills/skills/skills/`.
 
 ## Counterpart map
 
 | Ours | Matt's |
 |---|---|
-| `skills/code-review/` | `engineering/code-review/` |
+| `skills/code-review/`, `agents/spec-reviewer.md`, `agents/standards-reviewer.md` | `engineering/code-review/` |
 | `skills/codebase-design/` | `engineering/codebase-design/` |
 | `skills/diagnosing-bugs/` | `engineering/diagnosing-bugs/` |
 | `skills/domain-modeling/` | `engineering/domain-modeling/` |
@@ -23,7 +23,7 @@
 | `skills/issue-tracker.md` | `engineering/setup-matt-pocock-skills/issue-tracker-local.md`, `triage-labels.md` |
 | `extensions/issues/orchestrate.md`, `agents/issue-*.md` | `engineering/implement-spec/`, `engineering/implement/` |
 
-Ours only: `skills/review-map/`, `skills/show-me/` (HumanLayer's, MIT), `agents/{Explore,Plan,general-purpose,general-purpose-light,general-purpose-medium}.md`, `templates/CODING_STANDARDS.md`, and the extensions' TypeScript (code, nothing to pair).
+Ours only: `skills/bug-hunt/`, `skills/review-walkthrough/` (replaced `review-map`), `skills/show-me/` (HumanLayer's, MIT), `agents/{Explore,Plan,general-purpose,general-purpose-light,general-purpose-medium}.md`, `templates/CODING_STANDARDS.md`, `extensions/paste-detector/README.md`, and the extensions' TypeScript (code, nothing to pair).
 
 No counterpart for Matt's `productivity/handoff/`: implementers hand off through `## In Progress` entries, written from `issue-tracker.md`'s handoff format.
 
@@ -41,6 +41,9 @@ No counterpart for Matt's `productivity/handoff/`: implementers hand off through
 - **`issue-tracker.md`: YAML frontmatter, `needs-plan → ready-to-implement → in-progress → done`, wayfinder tickets in `tickets/` with `type`/`status`/`blocked-by`/`claimed` frontmatter**: `extensions/issues/index.ts` and `extensions/wayfinder/index.ts` parse these fields; the orchestrator routes issues by status and the wayfinder picker picks prompts by ticket type.
 - **Implementation is the `/orchestrate` extension template plus `issue-*` agents, not skills**: the command builds the batch from the issue files, and pi subagent types carry each role's model and prompt.
 - **`diagnosing-bugs`: the user runs the HITL script, not the agent** (rung 10, the Agent-runnable check, the script's header): pi's bash tool has no stdin, so the template's first `read` exits 1. The agent copies and edits it; the user pastes back the `--- Captured ---` block.
+- **`code-review` step 3 says `run_in_background: false`** where Matt says "in the foreground": pi's Agent tool defaults to background, so aggregation would otherwise start before the reports exist.
+- **`code-review` has no "search for every standards file" step**: `standards-reviewer` gathers the guidelines itself (searches, names `CODING_STANDARDS.md`/`CONTRIBUTING.md`, reads each in full).
+- **No sub-issues, native blocking edges or "omit Blocked by" in `to-issues`; no triage-label or `#<n>`-placeholder rules in wayfinder**: the local tracker has no labels, edges or auto-linking.
 - **Comment rules restated in `issue-implementer` / `issue-review-fixer`**: they run with `prompt_mode: replace`, which drops `AGENTS.md` (pi-subagents README).
 
 ### Decisions
@@ -54,6 +57,7 @@ No counterpart for Matt's `productivity/handoff/`: implementers hand off through
 - **`AGENTS.md` Debugging points at `diagnosing-bugs` instead of stating its own rules.** The user adopted Matt's process over ours. Replaced three bullets (instrument before fixing; done when the symptom is gone in the running system; never close as unreproducible against synthetic data).
 - **`diagnosing-bugs` deletes throwaway harnesses, never keeps them in a debug location**: no prototype code reaches main (above). Matt allows "moved to a clearly-marked debug location".
 - **`diagnosing-bugs` records a missing seam in the commit message**: Matt's "Flag this for the next phase" pointed at Cleanup, which never acts on it.
+- **Wayfinder "work through the map" step 3 does not say the type is read from frontmatter** (Matt's 8295b8e: "Read the label, not just the body"): the picker already selects the per-type prompt from `ticket.type`; the user judged the picker-less gap not worth the words.
 - **`/orchestrate` runs serially, not in parallel worktrees.** The user: serial has caused no problems, and it is what lets each slice be checked green and committed alone. It does work the `## Blocked by` frontier as Matt's `implement-spec` does.
 
 Behaviour Matt lacks, kept because it changes what the agent does:
@@ -71,10 +75,9 @@ Behaviour Matt lacks, kept because it changes what the agent does:
 
 ## Open from the last session
 
-Deferred by the user to a later session:
+Deferred by the user to a later session (the 2026-10-18 session pulled upstream changes only and deferred these again):
 
 - `improve-codebase-architecture`, reviewed 2026-10-01 and deferred again. Open questions: Matt's exit is grilling then `/to-spec` in the same conversation, but our `to-prd` leaves out the per-file outline AGENTS.md requires for restructures (route it through `to-prd` or `issue-tracker.md`'s "Decisions prose cannot carry"?); whether the picked candidate is rendered like a wayfinder `seam` ticket, which would move that method from `extensions/wayfinder/seam.md` into `codebase-design`; a pointer from `codebase-design`'s body, since its description claims "find deepening opportunities".
-- `~/.pi/agent/skills/visual-explainer` is a dangling symlink to `../../../.agents/skills/visual-explainer`.
-- Candidates: `grill-with-docs`, `retro`, `to-questionnaire`, `wizard`, `ask-matt`, `triage`, `teach`, `git-guardrails-claude-code`, `migrate-to-shoehorn`, `scaffold-exercises`, `setup-pre-commit`, `claude-handoff`, `loop-me`, `setup-ts-deep-modules`, `writing-beats`, `writing-fragments`, `writing-shape`. An earlier reviewer recommended adopting the first three and `pr` (since adopted) (`retro` user-invoked) and rejecting the rest.
+- Candidates: `grill-with-docs`, `retro`, `to-questionnaire`, `wizard`, `ask-matt`, `triage`, `teach`, `git-guardrails-claude-code`, `migrate-to-shoehorn`, `scaffold-exercises`, `setup-pre-commit`, `claude-handoff`, `loop-me`, `setup-ts-deep-modules`, `writing-beats`, `writing-fragments`, `writing-shape`, `chief-of-staff`. An earlier reviewer recommended adopting the first three and `pr` (since adopted) (`retro` user-invoked) and rejecting the rest.
 
 ## Not adopted
