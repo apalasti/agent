@@ -2,8 +2,6 @@
 description: Read-only implementation planning against an existing codebase
 display_name: Plan
 tools: read, bash, grep, find, ls
-model: ollama-cloud/kimi-k3
-thinking: xhigh
 prompt_mode: replace
 allowed_subagents: all
 ---
