@@ -109,6 +109,7 @@ export function buildTitle(name: string | undefined, cwd: string, format: string
 export default function sessionNameExtension(pi: ExtensionAPI): void {
   let attempts = 0;
   let done = false;
+  let stopped = false;
   let inFlight: AbortController | null = null;
   let pendingTitle: ReturnType<typeof setTimeout> | null = null;
   let warnedBadModel = false;
@@ -208,9 +209,8 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
   }
 
   /**
-   * Try to name the session. Retried on every settled turn until it succeeds;
-   * once the attempt budget is spent the heuristic name lands instead, so a
-   * session is never left unnamed.
+   * Try to name the session, retrying within the attempt budget; once it is
+   * spent the heuristic name lands instead, so a session is never left unnamed.
    */
   async function nameSession(ctx: ExtensionContext): Promise<void> {
     if (done || config.autoName === "off") return;
@@ -220,13 +220,14 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     }
 
     const branch = ctx.sessionManager.getBranch();
+    if (!buildNamingInput(branch, naming)) return;
     let name: string | null = issueName(branch, naming);
 
-    if (!name && config.autoName === "llm" && attempts < config.maxAttempts) {
+    while (!name && config.autoName === "llm" && attempts < config.maxAttempts && !stopped) {
       attempts++;
       name = await generate(ctx, branch);
-      if (!name && attempts < config.maxAttempts) return; // retry on the next settled turn
     }
+    if (stopped) return;
     if (!name) name = heuristicName(branch, naming);
     if (!name) return;
 
@@ -244,6 +245,7 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
   pi.on("session_start", (_event, ctx) => {
     attempts = 0;
     done = false;
+    stopped = false;
     // Deferred so it lands after pi's own startup updateTerminalTitle().
     pendingTitle = setTimeout(() => {
       pendingTitle = null;
@@ -265,6 +267,7 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
   });
 
   pi.on("session_shutdown", () => {
+    stopped = true;
     inFlight?.abort();
     inFlight = null;
     if (pendingTitle) clearTimeout(pendingTitle);
