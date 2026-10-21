@@ -7,7 +7,7 @@ description: Hunt the functional defects a change introduced — when the questi
 
 Hunt the functional defects a change introduced: what the code does at runtime — for the user, for a consumer of the changed contract, for the data it touches. Report a missing test as the defect it leaves untested, with the failing scenario.
 
-Inputs: the change's intent (PR title and body) and a repo clone at the change's head commit, with the base ref available. Diff with `git diff <base>...<head>`; the ref names come with your instructions. Everything you read, run, and write stays inside the clone.
+Inputs: the change's intent (PR title and body) and a repo clone at the change's head commit, with the base ref available. Diff with `git diff <base>...<head>`; the ref names come with your instructions. Everything you read and run stays inside the clone, and everything you write (notes, tests, their output, the report) goes under `.scratch/bug-hunt/` at the clone root; first create `.scratch/.gitignore` holding `*` if it is missing, so nothing there can be committed.
 
 A defect is a scenario: an input or state, what the code does with it, what it should have done instead.
 
@@ -25,7 +25,7 @@ Done when: the pointer list reaches every changed file, you can state the author
 
 ### 2. Spawn two finders
 
-Spawn two subagents in one turn. Each gets the PR title and body, your pointer list, the ref names, and the **Checklist** in full. Both hunt the whole diff, chunk by chunk, writing per-chunk candidate notes as they go. They differ only in trajectory: one starts at the changed chunks and pushes values forward through the code; the other starts at the consumers and the deploy story and traces backward into the diff.
+Spawn two subagents in one turn. Each gets the PR title and body, your pointer list, the ref names, `.scratch/bug-hunt/` as the folder for their notes, and the **Checklist** in full. Both hunt the whole diff, chunk by chunk, writing per-chunk candidate notes as they go. They differ only in trajectory: one starts at the changed chunks and pushes values forward through the code; the other starts at the consumers and the deploy story and traces backward into the diff.
 
 Finders are recall-first: emit every candidate worth an argument, in the **Report** formats. Verifying is the refuter's job.
 
@@ -41,9 +41,9 @@ Done when: one list, no duplicates (same `where` and same scenario), every entry
 
 ### 4. Refute
 
-Spawn one fresh refuter that has seen no finder's reasoning. Hand it each candidate's where, scenario, and key fact, plus the ref names. Its standing instruction: refute each candidate; confirm only what survives. It re-derives from the code: traces the scenario's input from the entry point, follows every caller, reads the error paths itself, and treats any script or claim from earlier stages as untrusted.
+Spawn one fresh refuter that has seen no finder's reasoning. Hand it each candidate's where, scenario, and key fact, plus the ref names and `.scratch/bug-hunt/` as the folder for its tests and their output. Its standing instruction: refute each candidate; confirm only what survives. It re-derives from the code: traces the scenario's input from the entry point, follows every caller, reads the error paths itself, and treats any script or claim from earlier stages as untrusted.
 
-Where the scenario is unit-testable and the clone's tests run without external services, it writes the failing test and runs it, saving the output as an artifact inside the clone. A failing test is a lead: the scenario must still hold by reading the code.
+Where the scenario is unit-testable and the clone's tests run without external services, it writes the failing test under `.scratch/bug-hunt/` and runs it, saving the output beside it as an artifact. A failing test is a lead: the scenario must still hold by reading the code.
 
 Per candidate it returns one verdict with its reasoning in its reply:
 
@@ -56,9 +56,9 @@ Done when: every candidate has a verdict.
 
 ### 5. Rank and report
 
-Rank the survivors by severity, then by confidence within a severity, and write `findings.json` at the clone root in the exact shape under **Report**. Emit every survivor up to the cap. Two findings is a fine number, and none is a valid outcome on a clean change.
+Rank the survivors by severity, then by confidence within a severity, and write the report in the exact shape under **Report**. Emit every survivor up to the cap. Two findings is a fine number, and none is a valid outcome on a clean change.
 
-Done when: `findings.json` parses and holds every survivor.
+Done when: the report parses and holds every survivor.
 
 ## Checklist
 
@@ -74,7 +74,7 @@ Every finder carries every item, over its chunks. The per-chunk forcing question
 
 ## Report
 
-`findings.json` at the clone root is the report; it carries every finding you have. At most 10 findings, each:
+`.scratch/bug-hunt/findings.json` is the report; it carries every finding you have. At most 10 findings, each:
 
 ```json
 {
