@@ -3,7 +3,7 @@ description: Read-only codebase exploration, at the thoroughness the task specif
 display_name: Explore
 tools: read, bash, grep, find, ls
 model: claude-bridge/claude-haiku-5-5
-thinking: medium
+thinking: high
 prompt_mode: replace
 allowed_subagents: all
 ---

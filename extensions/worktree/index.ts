@@ -1,15 +1,16 @@
 /**
- * worktree — /worktree <branch> [prompt] [--from <ref>]
+ * worktree — /worktree [--branch <name>] [--from <ref>] <prompt>
  *
- * Creates a git worktree for <branch> (via `git gtr` when the repo has a
- * .gtrconfig, plain `git worktree add` otherwise), switches this pi into a new
- * session rooted there with the current model and thinking level, and sends
- * the prompt. Without a prompt an editor opens to write one.
+ * Creates a git worktree (via `git gtr` when the repo has a .gtrconfig, plain
+ * `git worktree add` otherwise) on a branch named from the prompt, switches
+ * this pi into a new session rooted there with the current model and thinking
+ * level, and sends the prompt. Without a prompt an editor opens to write one.
  */
 
 import { SessionManager, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { existsSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { branchNameFromPrompt } from "./branch-name.ts";
 
 const HANDOFF = "worktree-handoff";
 
@@ -19,23 +20,27 @@ interface Handoff {
   thinkingLevel: ReturnType<ExtensionAPI["getThinkingLevel"]>;
 }
 
+const USAGE = "Usage: /worktree [--branch <name>] [--from <ref>] <prompt>";
+
 interface Args {
-  branch: string;
+  branch?: string;
   prompt: string;
   from?: string;
 }
 
-function parseArgs(raw: string): Args | undefined {
-  const tokens = raw.trim().split(/\s+/).filter(Boolean);
-  const branch = tokens.shift();
-  if (!branch) return undefined;
-  let from: string | undefined;
+function parseArgs(raw: string): Args {
+  const tokens = raw.trim().split(/(\s+)/);
+  const args: Args = { prompt: "" };
   const rest: string[] = [];
   for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i] === "--from" && tokens[i + 1]) from = tokens[++i];
-    else rest.push(tokens[i]);
+    const flag = tokens[i] === "--branch" ? "branch" : tokens[i] === "--from" ? "from" : undefined;
+    if (flag && tokens[i + 2]) {
+      args[flag] = tokens[i + 2];
+      i += 3;
+    } else rest.push(tokens[i]);
   }
-  return { branch, prompt: rest.join(" "), from };
+  args.prompt = rest.join("").trim();
+  return args;
 }
 
 async function git(pi: ExtensionAPI, cwd: string, args: string[]) {
@@ -58,7 +63,17 @@ async function fetchRef(pi: ExtensionAPI, repoRoot: string, ref: string) {
   if (remote) await git(pi, repoRoot, ["fetch", remote, ref.slice(remote.length + 1)]);
 }
 
-async function createWorktree(pi: ExtensionAPI, repoRoot: string, { branch, from }: Args) {
+async function branchExists(pi: ExtensionAPI, repoRoot: string, branch: string) {
+  return (await pi.exec("git", ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repoRoot })).code === 0;
+}
+
+async function uniqueBranch(pi: ExtensionAPI, repoRoot: string, base: string) {
+  let branch = base;
+  for (let n = 2; await branchExists(pi, repoRoot, branch); n++) branch = `${base}-${n}`;
+  return branch;
+}
+
+async function createWorktree(pi: ExtensionAPI, repoRoot: string, branch: string, from?: string) {
   if (await hasGtr(pi, repoRoot)) {
     await git(pi, repoRoot, ["gtr", "new", branch, ...(from ? ["--from", from] : []), "--yes"]);
     return git(pi, repoRoot, ["gtr", "go", branch]);
@@ -92,17 +107,13 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("worktree", {
-    description: "Create a git worktree and continue there in a new session: <branch> [prompt] [--from <ref>]",
+    description: "Create a git worktree named from the prompt and continue there: [--branch <name>] [--from <ref>] <prompt>",
     handler: async (raw, ctx) => {
       const args = parseArgs(raw);
-      if (!args) {
-        ctx.ui.notify("Usage: /worktree <branch> [prompt] [--from <ref>]", "warning");
-        return;
-      }
-      if (!args.prompt.trim()) {
-        args.prompt = (await ctx.ui.editor(`Prompt for ${args.branch}`))?.trim() ?? "";
+      if (!args.prompt) {
+        args.prompt = (await ctx.ui.editor("Prompt for the new worktree"))?.trim() ?? "";
         if (!args.prompt) {
-          ctx.ui.notify("Empty prompt, aborting", "warning");
+          ctx.ui.notify(`Empty prompt, aborting. ${USAGE}`, "warning");
           return;
         }
       }
@@ -113,22 +124,36 @@ export default function (pi: ExtensionAPI) {
         thinkingLevel: pi.getThinkingLevel(),
       };
       let dest: string;
-      ctx.ui.setStatus("worktree", `creating worktree ${args.branch}…`);
+      // A widget rather than setStatus: footers like pi-statusline hide extension statuses by default.
+      const started = Date.now();
+      let step = "naming branch…";
+      const render = () => {
+        const elapsed = Math.round((Date.now() - started) / 1000);
+        ctx.ui.setWidget("worktree", [ctx.ui.theme.fg("accent", `⏳ /worktree: ${step} ${elapsed}s`)]);
+      };
+      const progress = (text: string) => {
+        step = text;
+        render();
+      };
+      render();
+      const ticker = setInterval(render, 1000);
       try {
         const repoRoot = await git(pi, ctx.cwd, ["rev-parse", "--show-toplevel"]);
+        const branch = await uniqueBranch(pi, repoRoot, args.branch ?? (await branchNameFromPrompt(args.prompt, ctx)));
         if (args.from) {
-          ctx.ui.setStatus("worktree", `fetching ${args.from}…`);
+          progress(`fetching ${args.from}…`);
           await fetchRef(pi, repoRoot, args.from).catch((err: Error) =>
             ctx.ui.notify(`Fetch failed, using local ${args.from}:\n${err.message}`, "warning"),
           );
-          ctx.ui.setStatus("worktree", `creating worktree ${args.branch}…`);
         }
-        dest = await createWorktree(pi, repoRoot, args);
+        progress(`creating worktree ${branch} (runs setup hooks, can take a while)…`);
+        dest = await createWorktree(pi, repoRoot, branch, args.from);
       } catch (err) {
         ctx.ui.notify((err as Error).message, "error");
         return;
       } finally {
-        ctx.ui.setStatus("worktree", undefined);
+        clearInterval(ticker);
+        ctx.ui.setWidget("worktree", undefined);
       }
 
       const prompt = args.prompt;
