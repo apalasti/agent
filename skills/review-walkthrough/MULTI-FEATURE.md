@@ -18,7 +18,7 @@ Each writer reads SKILL.md and runs its Process unchanged — steps 4 to 9 and e
 
 - the worktree path; the PR number, title, body and work item; BASE and HEAD as exact commits, with BASE the merge-base (origin/main may have moved past it);
 - its feature number and name in one line; its files, shared files qualified by which hunks are its; the other features' names, so it leaves their hunks alone;
-- the hunt's findings whose `where` path is among its files, in the hunt's own words with severity, confidence and repro, and nothing about the other features' paths;
+- the hunt's findings whose `where` path is among its files, in the hunt's own words with severity, confidence and repro, and its design questions on those paths, and nothing about the other features' paths;
 - with two or more features, the two differences from the Layout: the post's header is `## PR #<n>, feature <k>: <feature name>`, and its doubts and defects are numbered `Doubt <k>.<n>` and `Defect <k>.<n>`;
 - the report sheet's field list, and the return order: the post, then the report sheet.
 

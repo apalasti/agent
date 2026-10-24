@@ -23,15 +23,15 @@ Spawn the finders within the first few turns, before any chunk-by-chunk reading.
 
 Done when: the pointer list reaches every changed file, you can state the author's intent and who consumes each result, and the finders are running.
 
-### 2. Spawn two finders
+### 2. Spawn the finders
 
-Spawn two subagents in one turn. Each gets the PR title and body, your pointer list, the ref names, `.scratch/bug-hunt/` as the folder for their notes, and the **Checklist** in full. Both hunt the whole diff, chunk by chunk, writing per-chunk candidate notes as they go. They differ only in trajectory: one starts at the changed chunks and pushes values forward through the code; the other starts at the consumers and the deploy story and traces backward into the diff.
+Count the changed lines, leaving out test files, generated files and lockfiles. Spawn one finder per about 800 of them, at least 2 and at most 4, all in one turn. Write the line total and the finder count in your notes before spawning: a finder reading past its limit finds less.
+
+Each finder gets the PR title and body, your pointer list, the ref names, `.scratch/bug-hunt/` as the folder for their notes, the chunks it owns, and the **Checklist** in full. Finders hunt their chunks one by one, writing per-chunk candidate notes as they go. They come in two trajectories: forward finders start at the changed chunks and push values forward through the code; backward finders start at the consumers and the deploy story and trace back into the diff. Half the finders take each trajectory, and within a trajectory the finders split the chunks, so each trajectory covers the whole diff.
 
 Finders are recall-first: emit every candidate worth an argument, in the **Report** formats. Verifying is the refuter's job.
 
-If the diff holds more than about 800 changed lines, spawn a third finder and divide the overflow chunks among them; a finder reading past its limit finds less.
-
-Done when: every finder has returned candidates covering every chunk.
+Done when: the counted number of finders has returned, and each trajectory's candidates cover every chunk.
 
 ### 3. Merge
 
@@ -48,15 +48,24 @@ Where the scenario is unit-testable and the clone's tests run without external s
 Per candidate it returns one verdict with its reasoning in its reply:
 
 - **refuted** — it can state positively that the claimed behaviour does not occur, or the code is already correct, quoting why.
-- **confirmed** — the scenario holds; it returns the sharpened scenario and evidence, and a confidence per the rubric below.
+- **by-design** — the scenario holds, and the PR title or body declares that behaviour intended; it quotes the declaring sentence.
+- **confirmed** — the scenario holds and nothing declares it intended; it returns the sharpened scenario and evidence, and a confidence per the rubric below.
 
-Everything it cannot positively refute survives.
+Everything it cannot positively refute survives, as confirmed or by-design.
 
 Done when: every candidate has a verdict.
 
-### 5. Rank and report
+### 5. Sweep for gaps
 
-Rank the survivors by severity, then by confidence within a severity, and write the report in the exact shape under **Report**. Emit every survivor up to the cap. Two findings is a fine number, and none is a valid outcome on a clean change.
+Spawn one fresh finder with the diff, the pointer list and the confirmed list. It hunts only defects not on the list; re-deriving or re-confirming a listed one is wasted work. It aims at what the first pass tends to miss: moved or extracted code that dropped a guard; a default evaluated once; a lock scope that shrank; setup and teardown that no longer match in tests; a config default flipped. It returns up to 8 new candidates, or none.
+
+Spawn one fresh refuter for the new candidates, under stage 4's rules, and add its survivors to the list.
+
+Done when: the sweep's candidates all have verdicts.
+
+### 6. Rank and report
+
+Rank the confirmed survivors by severity, then by confidence within a severity, and write the report in the exact shape under **Report**. Emit every confirmed survivor up to the cap, and every by-design survivor as a design question. Two findings is a fine number, and none is a valid outcome on a clean change.
 
 Done when: the report parses and holds every survivor.
 
@@ -67,14 +76,15 @@ Every finder carries every item, over its chunks. The per-chunk forcing question
 - **Push inputs and states.** At, just below, just above every range boundary; empty, zero, one element; extreme sizes; invalid types and characters; repeated inputs; already-sorted, all-equal.
 - **Walk the error paths.** Force each error branch to fire; every return value from an external call gets checked; what happens when the resource runs out.
 - **Check concurrency by hand.** Two threads or processes sharing this state: is the access atomic, is the order forced? Scrutinize a change that touches locking or ordering as hard as one that adds it.
+- **Audit what was removed.** Every deleted or replaced line enforced something: a guard, an error path, a validation, a cache it filled, a gate on when code runs. Name it, then find where HEAD does it now. Removed gating cuts both ways: code that ran only on request may now run on every call.
 - **Check contracts and coexistence.** Every changed API, schema, serialized format, config, or log format, read by old and new code side by side; rows written before deploy read after it; an input BASE handled that HEAD now handles differently. Expand, migrate, contract.
-- **Read the diff patterns.** Moved or renamed code: the real change hides inside the move — find it. Changed operators (`<` vs `<=`, `&&` vs `||`). Bounds of touched loops. State machines: unreachable or missing states. Caches: what does this change invalidate. Timezones, locales, string parsing.
+- **Read the diff patterns.** Moved or renamed code: the real change hides inside the move — find it. Changed operators (`<` vs `<=`, `&&` vs `||`). Bounds of touched loops. State machines: unreachable or missing states. Caches: what does this change invalidate. Timezones, locales, string parsing. New code beside a sibling that does the same job (the next block, another reader of the same rows): every guard, filter and conversion the sibling applies, the new code applies too, or has a reason not to.
 - **Hunt omissions.** What the diff should contain and doesn't.
 - **Scrutinize the tests.** Would each new or changed test fail if the code were broken? Thin tests mark where the author had no safety net; hunt there.
 
 ## Report
 
-`.scratch/bug-hunt/findings.json` is the report; it carries every finding you have. At most 10 findings, each:
+`.scratch/bug-hunt/findings.json` is the report: an object with a `findings` array and a `design_questions` array. `findings` carries every confirmed finding, at most 10, each:
 
 ```json
 {
@@ -92,6 +102,17 @@ Every finder carries every item, over its chunks. The per-chunk forcing question
 
 - `where` names the chunk whose behaviour is wrong, even when the damage surfaces elsewhere.
 - `kind` follows the defect: logic that runs on a server is backend logic; what the user sees is frontend; schema or data shape changes are data/migration; a producer and consumer disagreeing is contract mismatch.
+
+`design_questions` carries every by-design survivor, outside the cap, each:
+
+```json
+{
+  "where": "path/to/file.py:Class.method",
+  "scenario": "given <input/state>, the code does <what happens>",
+  "declared_by": "the PR sentence that makes it intended, quoted",
+  "question": "one question to the author about the design"
+}
+```
 
 **Severity** drives rank:
 
