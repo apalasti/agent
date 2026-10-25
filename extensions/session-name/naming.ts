@@ -184,10 +184,16 @@ export function parseTitle(raw: string, config: NamingConfig): string | null {
   return null;
 }
 
-/** A title that breaks the format bar is a failed generation, not something to truncate. */
-export function validateTitle(title: string, config: NamingConfig): string | null {
+function truncateAtWord(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max + 1);
+  return cut.slice(0, cut.lastIndexOf(" ")).trimEnd();
+}
+
+/** A title that is malformed or narrating is a failed generation; one that is merely too long is cut. */
+export function validateTitle(rawTitle: string, config: NamingConfig): string | null {
+  const title = truncateAtWord(rawTitle, config.maxLength);
   if (!title) return null;
-  if (title.length > config.maxLength) return null;
   if (/[<>{}]/.test(title)) return null;
   if (NARRATION.test(title)) return null;
   const words = wordCount(title);

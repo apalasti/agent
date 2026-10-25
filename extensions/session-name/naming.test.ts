@@ -26,4 +26,12 @@ describe("parseTitle", () => {
     const raw = "Okay, the user wants a title for the session.\nRestore shortlist UI code";
     assert.equal(parseTitle(raw, DEFAULTS), "Restore shortlist UI code");
   });
+
+  it("cuts an overlong title at a word boundary instead of discarding it", () => {
+    const raw =
+      "Refactor internationalization infrastructure configuration for authentication middleware deserialization handlers";
+    const title = parseTitle(raw, DEFAULTS);
+    assert.equal(title, "Refactor internationalization infrastructure configuration for authentication");
+    assert.ok(title!.length <= DEFAULTS.maxLength);
+  });
 });
