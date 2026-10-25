@@ -54,23 +54,6 @@ needs-plan → ready-to-implement → in-progress → done
 
 Finished issues are reviewed in chunks by `code-review`. The run ends with a report and a `git reset --soft` undo; it never pushes.
 
-## bb
-
-[`bb/bb-plugin-worktrees/`](bb/bb-plugin-worktrees/README.md) is a [bb](https://getbb.app) plugin: a
-sidebar of projects → git worktrees → threads, a New task dialog that starts each task in a
-fresh worktree, and a Tasks panel (a tab beside each thread) for the `.scratch` maps and issues above.
-
-[`bb/bb-plugin-thread-namer/`](bb/bb-plugin-thread-namer/README.md) is an AI service that lets
-bb title threads (and write commit messages) with a `pi -p` call, haiku via claude-bridge by default.
-
-`./setup.sh` builds every `bb/bb-plugin-*` and installs it, or reloads it if it is already
-installed from that path.
-
-pi slash commands such as `/wayfinder` and `/orchestrate` do not work inside bb: they drive
-pi's interactive UI (pickers, editor prefill), which bb's pi bridge does not render. Use the
-plugin's Tasks panel (the "Tasks" tab in a thread's side panel) or `bb task run | orchestrate | chart`
-instead; they fill in the same prompt templates from `extensions/`.
-
 ## Adding new skills/extensions/agents
 
 1. Create the skill directory in `skills/`, extension in `extensions/`, or agent `.md` in `agents/`
