@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULTS, parseTitle } from "./naming.ts";
+import { DEFAULTS, parseTitle, parseWindow, windowName } from "./naming.ts";
 
 describe("parseTitle", () => {
   it("takes the title when the model goes on to answer the session", () => {
@@ -42,5 +42,26 @@ describe("parseTitle", () => {
 
   it("still rejects a single word", () => {
     assert.equal(parseTitle("Debugging", DEFAULTS), null);
+  });
+});
+
+describe("window names", () => {
+  it("reads the WINDOW line and leaves the title line alone", () => {
+    const raw = "Fix session-name thinking leak\nWINDOW: Fix title leak";
+    assert.equal(parseTitle(raw, DEFAULTS), "Fix session-name thinking leak");
+    assert.equal(parseWindow(raw, DEFAULTS), "Fix title leak");
+  });
+
+  it("never mistakes the WINDOW line for the title", () => {
+    assert.equal(parseTitle("WINDOW: Fix title leak", DEFAULTS), null);
+  });
+
+  it("strips punctuation and cuts to the window word limit", () => {
+    assert.equal(windowName("Fix the OAuth-callback: retry logic", DEFAULTS), "Fix the OAuth callback");
+  });
+
+  it("gives no window for a single word or a missing line", () => {
+    assert.equal(parseWindow("Fix title leak", DEFAULTS), null);
+    assert.equal(windowName("Debugging", DEFAULTS), null);
   });
 });
