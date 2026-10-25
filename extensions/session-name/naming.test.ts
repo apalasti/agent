@@ -34,4 +34,13 @@ describe("parseTitle", () => {
     assert.equal(title, "Refactor internationalization infrastructure configuration for authentication");
     assert.ok(title!.length <= DEFAULTS.maxLength);
   });
+
+  it("cuts a title with too many words to the word limit instead of discarding it", () => {
+    const raw = "Fix the flaky retry logic in the backfill job after the migration";
+    assert.equal(parseTitle(raw, DEFAULTS), "Fix the flaky retry logic in the backfill");
+  });
+
+  it("still rejects a single word", () => {
+    assert.equal(parseTitle("Debugging", DEFAULTS), null);
+  });
 });
