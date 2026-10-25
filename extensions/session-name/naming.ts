@@ -275,11 +275,23 @@ export function issueName(branch: readonly EntryLike[], config: NamingConfig): s
   return truncate(`Batch ${numbers} (${features})`, config.maxLength);
 }
 
+/** The feature's words plus the issue range, or the count when the numbers have gaps. */
+function batchWindowName(refs: readonly IssueRef[], config: NamingConfig): string {
+  const numbers = refs.map((r) => Number(r.number)).sort((a, b) => a - b);
+  const contiguous = numbers.every((n, i) => i === 0 || n === numbers[i - 1]! + 1);
+  const span = contiguous ? `#${numbers[0]}-${numbers.at(-1)}` : `${numbers.length} issues`;
+  const features = new Set(refs.map((r) => r.feature));
+  if (features.size > 1) return `Batch ${span}`;
+  const [feature] = features;
+  const words = truncateToWords(feature!.replace(/[-_.]+/g, " ").trim(), config.maxWindowWords - 1);
+  return `${words} ${span}`;
+}
+
 /** The issue number plus the first words of its title; a batch is just the numbers. */
 export function issueWindowName(branch: readonly EntryLike[], config: NamingConfig): string | null {
   const refs = detectIssueRefs(branch);
   if (refs.length === 0) return null;
-  if (refs.length > 1) return `Batch ${refs.map((r) => `#${r.number}`).join(" ")}`;
+  if (refs.length > 1) return batchWindowName(refs, config);
   const ref = refs[0]!;
   const words = windowName(issueTitle(ref), { ...config, maxWindowWords: config.maxWindowWords - 1 });
   return words ? `#${ref.number} ${words}` : `#${ref.number}`;
