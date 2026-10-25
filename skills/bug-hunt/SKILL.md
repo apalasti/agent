@@ -25,13 +25,15 @@ Done when: the pointer list reaches every changed file, you can state the author
 
 ### 2. Spawn the finders
 
-Count the changed lines, leaving out test files, generated files and lockfiles. Spawn one finder per about 800 of them, at least 2 and at most 4, all in one turn. Write the line total and the finder count in your notes before spawning: a finder reading past its limit finds less.
+Count the changed lines, leaving out test files, generated files and lockfiles. Spawn one finder per about 800 of them, at least 2 and at most 4, plus the sweep finder, all in one turn. Write the line total and the finder count in your notes before spawning: a finder reading past its limit finds less.
 
 Each finder gets the PR title and body, your pointer list, the ref names, `.scratch/bug-hunt/` as the folder for their notes, the chunks it owns, and the **Checklist** in full. Finders hunt their chunks one by one, writing per-chunk candidate notes as they go. They come in two trajectories: forward finders start at the changed chunks and push values forward through the code; backward finders start at the consumers and the deploy story and trace back into the diff. Half the finders take each trajectory, and within a trajectory the finders split the chunks, so each trajectory covers the whole diff.
 
+The **sweep finder** gets every finder's inputs but the chunk split, and hunts the whole diff for what a chunk-by-chunk pass tends to miss: moved or extracted code that dropped a guard; a default evaluated once; a lock scope that shrank; setup and teardown that no longer match in tests; a config default flipped. It returns up to 8 candidates, or none.
+
 Finders are recall-first: emit every candidate worth an argument, in the **Report** formats. Verifying is the refuter's job.
 
-Done when: the counted number of finders has returned, and each trajectory's candidates cover every chunk.
+Done when: the counted number of finders and the sweep finder have returned, and each trajectory's candidates cover every chunk.
 
 ### 3. Merge
 
@@ -55,15 +57,7 @@ Everything it cannot positively refute survives, as confirmed or by-design.
 
 Done when: every candidate has a verdict.
 
-### 5. Sweep for gaps
-
-Spawn one fresh finder with the diff, the pointer list and the confirmed list. It hunts only defects not on the list; re-deriving or re-confirming a listed one is wasted work. It aims at what the first pass tends to miss: moved or extracted code that dropped a guard; a default evaluated once; a lock scope that shrank; setup and teardown that no longer match in tests; a config default flipped. It returns up to 8 new candidates, or none.
-
-Spawn one fresh refuter for the new candidates, under stage 4's rules, and add its survivors to the list.
-
-Done when: the sweep's candidates all have verdicts.
-
-### 6. Rank and report
+### 5. Rank and report
 
 Rank the confirmed survivors by severity, then by confidence within a severity, and write the report in the exact shape under **Report**. Emit every confirmed survivor up to the cap, and every by-design survivor as a design question. Two findings is a fine number, and none is a valid outcome on a clean change.
 

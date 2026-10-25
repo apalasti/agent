@@ -14,13 +14,17 @@ Split by hunk, not by file. A file two features touch goes to both writers, each
 
 Spawn one general-purpose agent per feature, all in one turn, in the foreground (`run_in_background: false`); the session waits on them. A writer that dies kills the run, which starts over with no partial results.
 
-Each writer reads SKILL.md and runs its Process unchanged — steps 4 to 9 and every rule — on its feature's hunks only. The spawn prompt carries:
+Each writer reads SKILL.md and runs its Process unchanged — steps 4 to 10 and every rule — on its feature's hunks only. The spawn prompt carries:
 
 - the worktree path; the PR number, title, body and work item; BASE and HEAD as exact commits, with BASE the merge-base (origin/main may have moved past it);
 - its feature number and name in one line; its files, shared files qualified by which hunks are its; the other features' names, so it leaves their hunks alone;
-- the hunt's findings whose `where` path is among its files, in the hunt's own words with severity, confidence and repro, and its design questions on those paths, and nothing about the other features' paths;
 - with two or more features, the two differences from the Layout: the post's header is `## PR #<n>, feature <k>: <feature name>`, and its doubts and defects are numbered `Doubt <k>.<n>` and `Defect <k>.<n>`;
-- the report sheet's field list, and the return order: the post, then the report sheet.
+- the report sheet's field list, and the return order: the post, then the report sheet;
+- that it stops after step 9 and is resumed for step 10.
+
+## Fold
+
+Once every writer has returned, wait for the hunt (`get_subagent_result` with `wait: true`), reading its report file when the reply cuts the findings short. Then resume every writer in one turn (`resume` with its agent id, `run_in_background: false`), each with the hunt's findings whose `where` path is among its files, in the hunt's own words with severity, confidence and repro, and its design questions on those paths, and nothing about the other features' paths. A finding on a path no writer owns stays with the editor. Each resumed writer returns its post and report sheet again; those are the ones the editor uses. When the hunt did not finish, resume each writer with that fact alone.
 
 ## The report sheet
 
@@ -37,7 +41,7 @@ doubts:  <n>
 defects: <n folded>
 ```
 
-`changed`, `writes`, `reads` and `adds` repeat, one line per item. The `writes` and `reads` lines name the seam the hunt's contract and coexistence findings live on; the main session runs one hunt over the whole diff before the writers, and passes each writer the findings its files own.
+`changed`, `writes`, `reads` and `adds` repeat, one line per item. The `writes` and `reads` lines name the seam the hunt's contract and coexistence findings live on; the main session runs one hunt over the whole diff alongside the writers, and passes each writer the findings its files own at **Fold**.
 
 ## The editor's job
 
