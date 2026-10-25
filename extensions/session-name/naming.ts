@@ -275,6 +275,16 @@ export function issueName(branch: readonly EntryLike[], config: NamingConfig): s
   return truncate(`Batch ${numbers} (${features})`, config.maxLength);
 }
 
+/** The issue number plus the first words of its title; a batch is just the numbers. */
+export function issueWindowName(branch: readonly EntryLike[], config: NamingConfig): string | null {
+  const refs = detectIssueRefs(branch);
+  if (refs.length === 0) return null;
+  if (refs.length > 1) return `Batch ${refs.map((r) => `#${r.number}`).join(" ")}`;
+  const ref = refs[0]!;
+  const words = windowName(issueTitle(ref), { ...config, maxWindowWords: config.maxWindowWords - 1 });
+  return words ? `#${ref.number} ${words}` : `#${ref.number}`;
+}
+
 /** Last-resort name once generation has failed its budget: the user's opening line. */
 export function heuristicName(branch: readonly EntryLike[], config: NamingConfig): string | null {
   const first = userTexts(branch)[0];

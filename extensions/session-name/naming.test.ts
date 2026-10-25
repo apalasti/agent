@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULTS, parseTitle, parseWindow, windowName } from "./naming.ts";
+import { DEFAULTS, parseTitle, parseWindow, windowName, issueWindowName } from "./naming.ts";
 
 describe("parseTitle", () => {
   it("takes the title when the model goes on to answer the session", () => {
@@ -63,5 +63,25 @@ describe("window names", () => {
   it("gives no window for a single word or a missing line", () => {
     assert.equal(parseWindow("Fix title leak", DEFAULTS), null);
     assert.equal(windowName("Debugging", DEFAULTS), null);
+  });
+});
+
+describe("issue window names", () => {
+  const entry = (text: string) => ({ type: "message", message: { role: "user", content: text } });
+
+  it("keeps the issue number and the first words of its slug", () => {
+    const branch = [entry("work on .scratch/billing/issues/12-add-retry-to-backfill-job.md")];
+    assert.equal(issueWindowName(branch, DEFAULTS), "#12 Add retry to");
+  });
+
+  it("names a batch by its numbers", () => {
+    const branch = [
+      entry(".scratch/billing/issues/12-a-b.md and .scratch/billing/issues/13-c-d.md"),
+    ];
+    assert.equal(issueWindowName(branch, DEFAULTS), "Batch #12 #13");
+  });
+
+  it("is null when no issue is referenced", () => {
+    assert.equal(issueWindowName([entry("fix the thing")], DEFAULTS), null);
   });
 });

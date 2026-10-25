@@ -38,6 +38,7 @@ import {
   buildNamingInput,
   heuristicName,
   issueName,
+  issueWindowName,
   parseTitle,
   parseWindow,
   systemPrompt,
@@ -248,7 +249,9 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     const branch = ctx.sessionManager.getBranch();
     if (!buildNamingInput(branch, naming)) return;
     let name: string | null = issueName(branch, naming);
-    let result: GeneratedName | null = null;
+    let result: GeneratedName | null = name
+      ? { title: name, window: issueWindowName(branch, naming) }
+      : null;
 
     while (!name && config.autoName === "llm" && attempts < config.maxAttempts && !stopped) {
       attempts++;
@@ -314,7 +317,9 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
       ctx.ui.setWidget("session-name", ["▸ naming…"], { placement: "aboveEditor" });
       const branch = ctx.sessionManager.getBranch();
       let name: string | null = issueName(branch, naming);
-      let result: GeneratedName | null = null;
+      let result: GeneratedName | null = name
+        ? { title: name, window: issueWindowName(branch, naming) }
+        : null;
       for (let i = 0; i < config.maxAttempts && !name; i++) {
         result = await generate(ctx, branch);
         name = result?.title ?? null;
