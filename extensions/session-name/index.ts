@@ -16,8 +16,6 @@
  *     "heuristicMaxLength": 60,
  *     "notifyOnAutoName": true,
  *     "setTitle": true,
- *     "tmuxWindow": true,
- *     "windowMaxWords": 4,
  *     "titleFormat": "{summary} — {dir}"
  *   }
  */
@@ -30,7 +28,6 @@ import {
   type ExtensionContext,
   type SessionEntry,
 } from "@earendil-works/pi-coding-agent";
-import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
@@ -38,11 +35,8 @@ import {
   buildNamingInput,
   heuristicName,
   issueName,
-  issueWindowName,
   parseTitle,
-  parseWindow,
   systemPrompt,
-  windowName,
   userPrompt,
   type NamingConfig,
 } from "./naming.ts";
@@ -58,9 +52,6 @@ interface Config {
   heuristicMaxLength: number;
   notifyOnAutoName: boolean;
   setTitle: boolean;
-  /** Rename the tmux window to a short form of the session name. */
-  tmuxWindow: boolean;
-  windowMaxWords: number;
   titleFormat: string;
 }
 
@@ -72,8 +63,6 @@ const DEFAULT_CONFIG: Config = {
   heuristicMaxLength: DEFAULTS.maxLength,
   notifyOnAutoName: true,
   setTitle: true,
-  tmuxWindow: true,
-  windowMaxWords: DEFAULTS.maxWindowWords,
   titleFormat: "{summary} — {dir}",
 };
 
@@ -91,19 +80,7 @@ const naming: NamingConfig = {
   ...DEFAULTS,
   maxWords: config.llmMaxWords,
   maxLength: config.heuristicMaxLength,
-  maxWindowWords: config.windowMaxWords,
 };
-
-interface GeneratedName {
-  title: string;
-  window: string | null;
-}
-
-function renameTmuxWindow(name: string): void {
-  const pane = process.env.TMUX_PANE;
-  if (!process.env.TMUX || !pane) return;
-  execFile("tmux", ["rename-window", "-t", pane, name], () => {});
-}
 
 // ── Terminal title ────────────────────────────────────────────────────────
 
@@ -137,7 +114,6 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
   let pendingTitle: ReturnType<typeof setTimeout> | null = null;
   let warnedBadModel = false;
   let lastFailure = "no attempt made";
-  let generated: GeneratedName | null = null;
 
   /**
    * The name sits in a widget above the editor rather than the footer status,
@@ -149,8 +125,8 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     if (config.setTitle) ctx.ui.setTitle(buildTitle(name, ctx.cwd, config.titleFormat));
   }
 
-  /** One generation attempt. Returns a valid title and its window name, or null on any failure. */
-  async function generate(ctx: ExtensionContext, branch: SessionEntry[]): Promise<GeneratedName | null> {
+  /** One generation attempt. Returns a valid title or null on any failure. */
+  async function generate(ctx: ExtensionContext, branch: SessionEntry[]): Promise<string | null> {
     const transcript = buildNamingInput(branch, naming);
     if (!transcript) {
       lastFailure = "no user text to name from";
@@ -211,7 +187,7 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
         lastFailure = `unusable response: ${JSON.stringify(raw).slice(0, 200)}`;
         return null;
       }
-      return { title, window: parseWindow(raw, naming) };
+      return title;
     } catch (error) {
       lastFailure = `threw: ${String(error).slice(0, 200)}`;
       return null;
@@ -249,14 +225,10 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     const branch = ctx.sessionManager.getBranch();
     if (!buildNamingInput(branch, naming)) return;
     let name: string | null = issueName(branch, naming);
-    let result: GeneratedName | null = name
-      ? { title: name, window: issueWindowName(branch, naming) }
-      : null;
 
     while (!name && config.autoName === "llm" && attempts < config.maxAttempts && !stopped) {
       attempts++;
-      result = await generate(ctx, branch);
-      name = result?.title ?? null;
+      name = await generate(ctx, branch);
     }
     if (stopped) return;
     if (!name) name = heuristicName(branch, naming);
@@ -269,7 +241,6 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     }
 
     done = true;
-    generated = result;
     pi.setSessionName(name);
     if (config.notifyOnAutoName && ctx.hasUI) ctx.ui.notify(`Session named: ${name}`, "info");
   }
@@ -292,11 +263,6 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     // name the user deliberately cleared.
     done = true;
     showName(ctx, event.name);
-    if (config.tmuxWindow && event.name) {
-      const window = generated?.title === event.name ? generated.window : null;
-      const short = window ?? windowName(event.name, naming);
-      if (short) renameTmuxWindow(short);
-    }
   });
 
   pi.on("agent_settled", async (_event, ctx) => {
@@ -317,19 +283,14 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
       ctx.ui.setWidget("session-name", ["▸ naming…"], { placement: "aboveEditor" });
       const branch = ctx.sessionManager.getBranch();
       let name: string | null = issueName(branch, naming);
-      let result: GeneratedName | null = name
-        ? { title: name, window: issueWindowName(branch, naming) }
-        : null;
       for (let i = 0; i < config.maxAttempts && !name; i++) {
-        result = await generate(ctx, branch);
-        name = result?.title ?? null;
+        name = await generate(ctx, branch);
       }
       if (!name) {
         showName(ctx, pi.getSessionName());
         ctx.ui.notify(`Could not generate a name — ${lastFailure}`, "error");
         return;
       }
-      generated = result;
       pi.setSessionName(name);
       ctx.ui.notify(`Session named: ${name}`, "info");
     },
