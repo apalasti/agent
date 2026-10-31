@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup.sh — symlink this repo's skills, extensions, agents and workflows into pi's global config dirs
+# setup.sh — symlink this repo's skills, extensions and agents, and copy its workflows, into pi's global config dirs
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -36,6 +36,20 @@ link_item() {
 
   ln -s "$src" "$dest"
   echo "  ↗ linked: $(basename "$dest")"
+}
+
+copy_item() {
+  local src="$1"
+  local dest="$2"
+
+  if [[ -f "$dest" && ! -L "$dest" ]] && cmp -s "$src" "$dest"; then
+    echo "  ✓ already copied: $(basename "$dest")"
+    return
+  fi
+
+  [[ -L "$dest" ]] && rm "$dest"
+  cp "$src" "$dest"
+  echo "  ⇢ copied: $(basename "$dest")"
 }
 
 # ─── skills ──────────────────────────────────────────────────────────────────
@@ -87,10 +101,11 @@ echo ""
 echo "Workflows  ($PI_WORKFLOWS_DIR)"
 mkdir -p "$PI_WORKFLOWS_DIR"
 
+# Copied, not linked: pi-subagents refuses to read a workflow file through a symlink.
 for item in "$REPO_DIR/workflows/"*.js; do
   [[ -e "$item" ]] || continue
   name="$(basename "$item")"
-  link_item "$item" "$PI_WORKFLOWS_DIR/$name"
+  copy_item "$item" "$PI_WORKFLOWS_DIR/$name"
 done
 
 # ─── global context file ─────────────────────────────────────────────────────
@@ -100,7 +115,7 @@ echo "Context  ($PI_AGENT_DIR)"
 link_item "$REPO_DIR/AGENTS.md" "$PI_AGENT_DIR/AGENTS.md"
 
 echo ""
-echo "Done. Restart pi (or run /reload) to pick up changes."
+echo "Done. Restart pi (or run /reload) to pick up changes. Re-run after editing a workflow."
 echo ""
 echo "Tip: once verified, remove stale backups with:"
 echo "  find '$PI_SKILLS_DIR' '$PI_EXTENSIONS_DIR' '$PI_AGENTS_DIR' '$PI_WORKFLOWS_DIR' -maxdepth 1 -name '*.bak' | xargs rm -rf"

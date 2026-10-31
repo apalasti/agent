@@ -8,7 +8,7 @@ My personal [pi](https://github.com/earendil-works/pi) coding agent configuratio
 ./setup.sh
 ```
 
-This symlinks `skills/`, `extensions/`, `agents/` and `workflows/` into the global pi config directories. Idempotent — safe to re-run after adding new items. Existing files are backed up as `*.bak`.
+This symlinks `skills/`, `extensions/` and `agents/` into the global pi config directories, and copies `workflows/` there: pi-subagents won't read a workflow through a symlink, so re-run it after editing a workflow. Idempotent — safe to re-run after adding new items. Existing files are backed up as `*.bak`.
 
 ## Structure
 
@@ -17,7 +17,7 @@ This symlinks `skills/`, `extensions/`, `agents/` and `workflows/` into the glob
 ├── skills/                         # Global skills (→ ~/.pi/agent/skills/)
 ├── extensions/                     # Global extensions (→ ~/.pi/agent/extensions/)
 ├── agents/                         # Subagent definitions (→ ~/.pi/agent/agents/)
-├── workflows/                      # Subagent workflow scripts (→ ~/.pi/agent/workflows/)
+├── workflows/                      # Subagent workflow scripts (copied → ~/.pi/agent/workflows/)
 └── templates/                      # Files to copy into a project, e.g. CODING_STANDARDS.md for code-review
 ```
 
