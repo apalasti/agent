@@ -153,7 +153,16 @@ function buildChoices(efforts: Effort[]): { choices: Choice[]; blockedCount: num
     const { frontier, blocked } = partitionOpen(effort);
     blockedCount += blocked.length;
 
-    for (const ticket of frontier) {
+    const research = frontier.filter((t) => t.type === "research");
+    if (research.length > 0) {
+      choices.push({
+        label: `${effort.slug} / ⟳ research run (${research.length} question${research.length === 1 ? "" : "s"})`,
+        template: "research",
+        effort,
+      });
+    }
+
+    for (const ticket of frontier.filter((t) => t.type !== "research")) {
       const template = TICKET_TYPES.includes(ticket.type) ? ticket.type : "grilling";
       const claim = ticket.claimed ? `  ⏳ claimed ${ticket.claimed}` : "";
       choices.push({

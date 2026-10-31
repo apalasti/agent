@@ -91,7 +91,7 @@ A question lives in exactly one ticket. When two tickets need it, it becomes its
 
 Every ticket is either **HITL** (worked _with_ a human who speaks for themselves) or **AFK**, driven by the agent alone. A HITL ticket only resolves through that live exchange; the agent never stands in for the human's side of it. A grilling session that answers its own questions has broken this.
 
-- **`research`** (AFK reading, closed with the human) — Reading documentation, third-party APIs, or local resources to surface a fact a decision waits on. The `research` skill does the reading in the background, fired at charting; the ticket stays open until a session walks the user through the findings and they agree the answer, so a human has read every finding a decision rests on. Use when knowledge outside the working directory is required.
+- **`research`** (AFK) — Reading documentation, third-party APIs, papers, or local resources to surface a fact a decision waits on. A **research run** (see Research) reads it and closes it with no session of its own; the user meets the findings through the decisions that cite them. Use when knowledge outside the working directory is required.
 - **`prototype`** (HITL) — Raise the fidelity of the discussion by making a cheap, rough, concrete artifact to react to. Invoke the `prototype` skill; link the branch it produces under `## Assets`, and the design transcript too when the answer settled a design. The resolution is the design or behaviour the user chose, never the prototype's code. Use when "how should it look" or "how should it behave" is the key question.
 - **`seam`** (HITL) — An interface question: what shape should this function, type, endpoint, table or repository have, and what calls it. The same fidelity move as `prototype`, aimed at an interface — resolved by **rendering** it (the shape as code, two candidates, and the call sites or access patterns each produces) and reacting to it with the user, never by prose about where a field sits or how a parameter threads. Its resolution is the contract `to-prd` carries verbatim.
 
@@ -102,6 +102,23 @@ Every ticket is either **HITL** (worked _with_ a human who speaks for themselves
 - **`task`** (HITL or AFK) — Manual work that must happen before a _decision_ can be made: nothing to decide, prototype, or research, but the discussion is blocked until it's done. Signing up for a service so its API can be judged, provisioning access, moving data so its shape can be seen. This is the one type that _does_ rather than decides, and it earns its place by unblocking a decision, not by delivering the destination. Drive it alone where you can; otherwise hand the human a precise checklist. The resolution records what was done and any facts later tickets depend on (where credentials live, new URLs, row counts).
 
 `task` tickets never become issues — they're neither decisions nor implementation slices. They get done during wayfinding and disappear.
+
+## Research
+
+A decision should rest on findings, not on what the agent happens to believe. So research is cheap to start and runs without the user.
+
+**Start research whenever a decision would otherwise rest on a guess about the outside world.** Any session may create a `research` ticket the moment such a question surfaces, without asking: in charting, mid-grilling, or while recording. Block the decision on it. A guess is fine only about the user's preferences or this repo, and then it is labelled as the agent's own inference.
+
+**A research run reads every open research question of a map in one background workflow** (`research-run`, started by the picker's research row or by any session that created research tickets). The session that starts it stays open until it finishes; nothing else is asked of the user. Per question it reads in rounds, following each gap more reading could close, until a round leaves none or 3 rounds pass; then a critic checks each claim against its source, and the note ends with the answer and the gaps still open, sorted by what would close them. A gap that is a different question, needed by another decision on the map, becomes a new research question in the next wave of the same run. Gaps only the user or an experiment can close go into **Not yet specified**. The run stops when no new questions survive triage or a cap is hit, and one writer then closes and creates the tickets and updates the map.
+
+**A recommendation shows what it rests on.** Before the user weighs in, every recommendation in a decision session gives:
+
+- its reasons, each tied to a finding it links, with that finding's strength label
+- the strongest point against it
+- what would change it
+- "I'm not sure, but…" where the evidence is thin, and "my own inference" where there is none
+
+Plain explanations get wrong recommendations accepted; checkable reasons and a stated counter-point are what invite the user to push back.
 
 ## Fog of war
 
@@ -132,11 +149,11 @@ The same applies when resolving a ticket would need new infrastructure the appro
 
 ## Sessions
 
-**Never resolve more than one ticket per session.** Starting research is the exception: its reading runs in background agents and costs you nothing, so every `research` ticket without findings can be fired at once. Closing one still means reading its findings with the user.
+**Never resolve more than one ticket per session.** Research is the exception: a research run reads and closes research tickets in the background, and any session may start one.
 
 The boundary is a ticket:
 
-- **Charting is its own session.** It ends when the map exists and the research agents are running. Resolving a ticket in the charting session is a mistake twice over — the breadth-first grilling has already eaten the context, and you're still in survey mode, which is the wrong mode for deciding.
+- **Charting is its own session.** It ends when the map exists and the research run is running. Resolving a ticket in the charting session is a mistake twice over — the breadth-first grilling has already eaten the context, and you're still in survey mode, which is the wrong mode for deciding.
 - **Each `grilling`, `seam`, `prototype`, and `task` ticket is one session.** Load `MAP.md`, zoom only into the closed tickets that matter, resolve, record, stop.
 - **Stop when the ticket is recorded.** The temptation right then is "the next ticket just unblocked, let's keep going" — that's exactly what this rule exists to stop, because your judgment on the next ticket is now soaked in the last one's specifics.
 
@@ -162,7 +179,7 @@ Each step that ends in **Stop** waits for the user before the next one starts.
 4. **Map the frontier.** Grill again, **breadth-first** this time, within the chosen approach only: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now, resolving none of them. **If this surfaces no fog** — the way is already clear, the whole journey small enough for one session — you don't need a map: say so, point at `to-prd`, and stop without creating files. Otherwise show the user the decisions and the fog you found, and **stop** until they approve the shape.
 5. **Create the map**: Destination, Approach (the choice, its premises linked into `briefing.md`, one line per rejected approach) and Notes filled in, Decisions-so-far empty, the fog sketched into **Not yet specified**.
 6. **Create the tickets you can specify now**, numbered from `01`, making sure no question appears in two of them: when two tickets need the same answer, pull it into its own ticket blocking both. Then wire `blocked-by` in a **second pass** (tickets need numbers before they can reference each other). Wiring sorts them into the frontier and the blocked; everything you can't yet specify stays in the fog.
-7. **Fire the research tickets.** Invoke the `research` skill for each one, writing its findings to `research/<ticket-slug>.md` and linking that file from the ticket's `## Assets`. The tickets stay open: each closes in a later session that reads the findings with the user.
+7. **Start a research run** for the research tickets (see Research). It closes them, and opens any follow-up research, on its own.
 8. **Stop.** Charting is one session's work; it hand-resolves nothing. Tell the user what is on the frontier.
 
 ### Work through the map
@@ -170,8 +187,8 @@ Each step that ends in **Stop** waits for the user before the next one starts.
 The user invokes with an effort slug or a map path. A ticket is **optional**: without one, you pick the next decision, not the user.
 
 1. Load `MAP.md` — the low-res view, not every ticket body.
-2. Choose the ticket. If the user named one, use it; otherwise take the first unclaimed frontier ticket in number order. **Claim it** before any work: set `claimed` to the current timestamp in its frontmatter.
-3. Resolve it. **Zoom as needed**: read the full body of any related or closed ticket on demand, and invoke whichever skills the ticket's type and the map's `## Notes` call for.
+2. Choose the ticket. If the user named one, use it; otherwise take the first unclaimed frontier ticket in number order that is not `research`; research goes to a research run instead. **Claim it** before any work: set `claimed` to the current timestamp in its frontmatter.
+3. Resolve it. **Zoom as needed**: read the full body of any related or closed ticket on demand, and invoke whichever skills the ticket's type and the map's `## Notes` call for. Read the findings of every research ticket this one depends on before recommending anything, and recommend as the Research section says. When the decision turns out to hang on an outside fact nobody has researched, create the research ticket, block this one on it, start a research run, and settle what does not depend on it while the run reads.
 4. Record the resolution: write the answer into the ticket's `## Resolution`, set `status: closed`, and append a one-line gist plus link to the map's **Decisions so far**.
 5. Add newly-surfaced tickets (create, then wire); graduate any fog the answer has made specifiable, clearing each graduated patch from **Not yet specified** so it lives only as its new ticket. If the answer reveals a ticket sits beyond the destination, **rule it out of scope** rather than resolving it. If the decision invalidates other tickets, update or delete them. If it contradicts a premise under **Approach**, follow "Premises" instead of recording around it.
 

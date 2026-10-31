@@ -36,6 +36,8 @@ Watch for the shapes the user reliably rejects: a flag riding on a base that mos
 
 This is a HITL ticket. Show both candidates and settle the ticket's `## Question` against what the user sees. **Do not pick one alone**, and do not present one with the other as a token alternative.
 
+Where research bears on the choice, say which finding favours which candidate, linking the note and keeping its strength label. When the choice hangs on an outside fact nobody has researched, research it instead of guessing, as the wayfinder skill's **Research** section says.
+
 ## Phase 4: Record the resolution
 
 1. Write into the ticket's `## Resolution`: **the chosen shape as code, verbatim** — never a description of it — then the rejected candidate and one line on why it lost. The loser is worth keeping: it is what lets the next reader re-examine the choice instead of re-deriving it.

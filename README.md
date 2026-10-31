@@ -8,7 +8,7 @@ My personal [pi](https://github.com/earendil-works/pi) coding agent configuratio
 ./setup.sh
 ```
 
-This symlinks `skills/`, `extensions/` and `agents/` into the global pi config directories. Idempotent — safe to re-run after adding new items. Existing files are backed up as `*.bak`.
+This symlinks `skills/`, `extensions/`, `agents/` and `workflows/` into the global pi config directories. Idempotent — safe to re-run after adding new items. Existing files are backed up as `*.bak`.
 
 ## Structure
 
@@ -17,6 +17,7 @@ This symlinks `skills/`, `extensions/` and `agents/` into the global pi config d
 ├── skills/                         # Global skills (→ ~/.pi/agent/skills/)
 ├── extensions/                     # Global extensions (→ ~/.pi/agent/extensions/)
 ├── agents/                         # Subagent definitions (→ ~/.pi/agent/agents/)
+├── workflows/                      # Subagent workflow scripts (→ ~/.pi/agent/workflows/)
 └── templates/                      # Files to copy into a project, e.g. CODING_STANDARDS.md for code-review
 ```
 
@@ -31,7 +32,8 @@ loose idea → wayfinder → to-prd → to-issues → /orchestrate
 
 The map is `MAP.md`; its tickets are `tickets/<NN>-<slug>.md`, typed `research` / `prototype` /
 `grilling` / `seam` / `task` and blocked via `blocked-by` frontmatter. They live apart from `issues/` so the
-`/orchestrate` picker doesn't try to implement them. When the map is exhausted, `to-prd` reads
+`/orchestrate` picker doesn't try to implement them. Research tickets are read and closed by the
+`research-run` workflow, which also follows the new questions their findings raise. When the map is exhausted, `to-prd` reads
 it and the closed tickets into a PRD, and the effort rejoins the issue workflow below.
 
 Skip it when the way is already clear — go straight to `to-prd`.

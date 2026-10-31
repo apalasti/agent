@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup.sh — symlink this repo's skills and extensions into pi's global config dirs
+# setup.sh — symlink this repo's skills, extensions, agents and workflows into pi's global config dirs
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -8,6 +8,7 @@ PI_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 PI_SKILLS_DIR="$PI_AGENT_DIR/skills"
 PI_EXTENSIONS_DIR="$PI_AGENT_DIR/extensions"
 PI_AGENTS_DIR="$PI_AGENT_DIR/agents"
+PI_WORKFLOWS_DIR="$PI_AGENT_DIR/workflows"
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -80,6 +81,18 @@ for item in "$REPO_DIR/agents/"*.md; do
   link_item "$item" "$PI_AGENTS_DIR/$name"
 done
 
+# ─── workflows ──────────────────────────────────────────────────────────────────────────
+
+echo ""
+echo "Workflows  ($PI_WORKFLOWS_DIR)"
+mkdir -p "$PI_WORKFLOWS_DIR"
+
+for item in "$REPO_DIR/workflows/"*.js; do
+  [[ -e "$item" ]] || continue
+  name="$(basename "$item")"
+  link_item "$item" "$PI_WORKFLOWS_DIR/$name"
+done
+
 # ─── global context file ─────────────────────────────────────────────────────
 
 echo ""
@@ -90,4 +103,4 @@ echo ""
 echo "Done. Restart pi (or run /reload) to pick up changes."
 echo ""
 echo "Tip: once verified, remove stale backups with:"
-echo "  find '$PI_SKILLS_DIR' '$PI_EXTENSIONS_DIR' '$PI_AGENTS_DIR' -maxdepth 1 -name '*.bak' | xargs rm -rf"
+echo "  find '$PI_SKILLS_DIR' '$PI_EXTENSIONS_DIR' '$PI_AGENTS_DIR' '$PI_WORKFLOWS_DIR' -maxdepth 1 -name '*.bak' | xargs rm -rf"

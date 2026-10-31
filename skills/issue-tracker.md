@@ -139,6 +139,8 @@ There are no comments, so the resolution is written into the ticket's own `## Re
 2. Set `status: closed`
 3. Append one line to the map's **Decisions so far**: `- [<title>](tickets/NN-slug.md): <gist>`
 
+A `research` ticket gets these edits from the research run that read it, never from a session with the user; a follow-up question the run researched is created as a ticket already closed.
+
 Assets are linked from `## Assets`, never pasted in: research notes as paths under `research/`, prototypes as the branch name the `prototype` skill produced, design transcripts and their screenshots as paths under `design/`.
 
 A `seam` ticket is the exception to "linked, not pasted": its resolution **is** the shape, so the signature, type declaration or table sketch is written into `## Resolution` as code, along with the rejected candidate and one line on why it lost.

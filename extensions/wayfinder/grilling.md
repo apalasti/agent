@@ -21,6 +21,10 @@ Refer to the map and to each ticket by its **title**, never by a bare number, pa
 
 Invoke the `grill-me` and `domain-modeling` skills and work the ticket's `## Question` with the user.
 
+**Recommend from findings.** Read the findings of every research ticket this one is blocked by, and any notes linked from `## Assets`, before you recommend anything. Each recommendation follows the wayfinder skill's **Research** section: reasons tied to linked findings with their strength labels, the strongest point against, what would change it, and a plain "my own inference" where no finding backs it.
+
+**Research instead of guessing.** When an answer would rest on an outside fact nobody has researched, do not guess it: create a `research` ticket for it, block this ticket on it, and start a research run (`SubagentWorkflow`, `name: "research-run"`, args as in the picker's research prompt). Keep grilling what does not depend on it; when the run finishes, read its answer and carry on. If the session must end first, record what is settled and leave this ticket open, blocked on the research.
+
 This is a HITL ticket. It resolves only through the live exchange. **Never answer your own questions on the user's behalf** — a grilling session that does that has broken the ticket.
 
 **Park shape questions; do not settle them.** When the conversation reaches "so how would this look in code, and what would call it?", you have left the requirement and arrived at a specification. Note it, and carry on with the requirements thread — you settle what the system must do. Settling the shape here asks the user to judge a signature they cannot see, which is how a decision gets made wrong and then reversed once the call sites exist. Finish this ticket; the parked questions graduate at close.
