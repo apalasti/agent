@@ -28,6 +28,10 @@ This is not about getting it right the first time. Taste about structure usually
 
 The same bar applies to *reading* one: an outline that leaves a reader unable to say where a value comes from has not been written down, only alluded to.
 
+## A sketch of a change shows its blast radius
+
+Before showing a sketch (pseudocode, a diff, a diagram) that changes an existing route, function or type, find every caller of it and list them in the sketch, legacy pages and other services included. A design approved without its blast radius gets reopened by whoever finds the callers later, usually mid-implementation.
+
 ## Debugging
 
 For anything reported broken, throwing, failing or slow, invoke the `diagnosing-bugs` skill before reading code for a cause: no hypothesis and no fix until a loop goes red on the reported symptom.

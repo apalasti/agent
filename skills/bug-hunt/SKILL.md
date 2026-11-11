@@ -31,31 +31,33 @@ Each finder gets the PR title and body, your pointer list, the ref names, `.scra
 
 The **sweep finder** gets every finder's inputs but the chunk split, and hunts the whole diff for what a chunk-by-chunk pass tends to miss: moved or extracted code that dropped a guard; a default evaluated once; a lock scope that shrank; setup and teardown that no longer match in tests; a config default flipped. It returns up to 8 candidates, or none.
 
-Finders are recall-first: emit every candidate worth an argument, in the **Report** formats. Verifying is the refuter's job.
+Finders are recall-first: emit every candidate worth an argument, in the **Report** formats. Verifying is the refuters' job.
 
 Done when: the counted number of finders and the sweep finder have returned, and each trajectory's candidates cover every chunk.
 
 ### 3. Merge
 
-Pool your candidates and the finders'. Merge two candidates only when they name the same `where` and the same scenario; keep the fuller scenario. Two defects at the same symbol stay separate — an off-by-one and an unchecked return in one function are two findings. Merging is this stage's only job; verification waits for the refuter.
+Pool your candidates and the finders'. Merge two candidates only when they name the same `where` and the same scenario; keep the fuller scenario. Two defects at the same symbol stay separate — an off-by-one and an unchecked return in one function are two findings. Merging is this stage's only job; verification waits for the refuters.
 
 Done when: one list, no duplicates (same `where` and same scenario), every entry complete.
 
 ### 4. Refute
 
-Spawn one fresh refuter that has seen no finder's reasoning. Hand it each candidate's where, scenario, and key fact, plus the ref names and `.scratch/bug-hunt/` as the folder for its tests and their output. Its standing instruction: refute each candidate; confirm only what survives. It re-derives from the code: traces the scenario's input from the entry point, follows every caller, reads the error paths itself, and treats any script or claim from earlier stages as untrusted.
+Split the merged list into groups of about 8 candidates, at most 5 groups, and spawn one fresh refuter per group, all in one turn. A single refuter works through its candidates one turn at a time, so one refuter over a long list is the slowest stage of the hunt. Group by `where`: candidates in the same file or the same call path go to the same refuter, so each one reads a stretch of code once. Write the groups in your notes before spawning.
 
-Where the scenario is unit-testable and the clone's tests run without external services, it writes the failing test under `.scratch/bug-hunt/` and runs it, saving the output beside it as an artifact. A failing test is a lead: the scenario must still hold by reading the code.
+No refuter has seen any finder's reasoning. Hand each its group's where, scenario, and key fact, plus the ref names and `.scratch/bug-hunt/refuter-<n>/` as the folder for its tests and their output. Its standing instruction: refute each candidate; confirm only what survives. It re-derives from the code: traces the scenario's input from the entry point, follows every caller, reads the error paths itself, and treats any script or claim from earlier stages as untrusted.
 
-Per candidate it returns one verdict with its reasoning in its reply:
+Where the scenario is unit-testable and the clone's tests run without external services, the refuter writes the failing test in its folder and runs it, saving the output beside it as an artifact. A failing test is a lead: the scenario must still hold by reading the code.
+
+Per candidate a refuter returns one verdict with its reasoning in its reply:
 
 - **refuted** — it can state positively that the claimed behaviour does not occur, or the code is already correct, quoting why.
 - **by-design** — the scenario holds, and the PR title or body declares that behaviour intended; it quotes the declaring sentence.
 - **confirmed** — the scenario holds and nothing declares it intended; it returns the sharpened scenario and evidence, and a confidence per the rubric below.
 
-Everything it cannot positively refute survives, as confirmed or by-design.
+Everything a refuter cannot positively refute survives, as confirmed or by-design.
 
-Done when: every candidate has a verdict.
+Done when: every refuter has returned and every candidate has a verdict.
 
 ### 5. Rank and report
 
