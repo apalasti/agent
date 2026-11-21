@@ -117,6 +117,7 @@ Their upstream is a path in this repo (`../` in `skills.map`), so `./diff.sh` co
 - **SM1, new `scripts/render.sh` + one guidance paragraph in `SKILL.md`:**
   - When an answer uses Mermaid, the whole answer is written as one markdown document and piped to `render.sh <slug>`. The terminal reply is the page's path plus one sentence.
   - The script writes `$TMPDIR/show-me/<slug>.html` and opens it in the browser. The page renders the prose with marked, the code with highlight.js, and the Mermaid diagrams with mermaid (pinned CDN versions). It follows the OS dark/light setting, a click toggles a diagram between fit and actual size, and a diagram that fails to parse shows its error.
+  - The answer is kept as `<slug>.md` next to the page. To revise it, the agent Edits only the changed parts of the `.md` and runs `render.sh <that .md>`, which rebuilds the page without opening a new tab; the user refreshes. This is for iterating on a plan or proposed changes without rewriting the answer each round.
   - Answers without Mermaid stay in the terminal.
 
   Why: Claude Code's terminal prints Mermaid as source, and splitting prose (terminal) from diagrams (page) makes them hard to read together. Claude-only: pi's `skills/show-me` is unchanged.

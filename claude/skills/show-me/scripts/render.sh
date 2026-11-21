@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# render.sh <slug> < answer.md — render a markdown answer (prose, code, ```mermaid) as one page and open it
+# render.sh <slug> < answer.md   — save the answer as $TMPDIR/show-me/<slug>.md and render it
+# render.sh path/to/<slug>.md      — re-render an edited source next to itself
+# The page shows the markdown's prose, code and ```mermaid diagrams together; it is opened only on first render.
 set -euo pipefail
 
-slug="${1:?usage: render.sh <slug> < answer.md}"
-slug="${slug//[^a-zA-Z0-9._-]/-}"
-dir="${TMPDIR:-/tmp}/show-me"
-mkdir -p "$dir"
-out="$dir/$slug.html"
+arg="${1:?usage: render.sh <slug> < answer.md  |  render.sh <slug>.md}"
+if [[ "$arg" == *.md && -f "$arg" ]]; then
+  src="$arg"
+else
+  slug="${arg//[^a-zA-Z0-9._-]/-}"
+  dir="${TMPDIR:-/tmp}/show-me"
+  mkdir -p "$dir"
+  src="$dir/$slug.md"
+  cat > "$src"
+fi
+out="${src%.md}.html"
+fresh=1
+[[ -e "$out" ]] && fresh=0
 
 {
 cat <<'HEAD'
@@ -50,7 +60,7 @@ cat <<'HEAD'
 <main id="page"></main>
 <script type="text/markdown" id="src">
 HEAD
-sed 's#</script#<\\/script#g'
+perl -pe 's#</(script)#<\\/$1#gi' "$src"
 cat <<'TAIL'
 </script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
@@ -58,7 +68,7 @@ cat <<'TAIL'
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>
 (async () => {
-  const md = document.getElementById("src").textContent.replace(/<\\\/script/gi, "</script");
+  const md = document.getElementById("src").textContent.replace(/<\\\/(script)/gi, "</$1");
   const title = md.match(/^#\s+(.+)$/m);
   if (title) document.title = title[1];
 
@@ -111,5 +121,10 @@ cat <<'TAIL'
 TAIL
 } > "$out"
 
-if command -v open >/dev/null; then open "$out"; else xdg-open "$out" >/dev/null 2>&1 || true; fi
-echo "$out"
+if (( fresh )); then
+  if command -v open >/dev/null; then open "$out"; else xdg-open "$out" >/dev/null 2>&1 || true; fi
+  echo "opened: $out"
+else
+  echo "updated: $out (refresh the open tab)"
+fi
+echo "source:  $src"
