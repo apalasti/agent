@@ -15,6 +15,7 @@ Edit IDs come from the 2026-11-21 review of the pi forks in `skills/` against Ma
 | `codebase-design/` | `engineering/codebase-design/` |
 | `diagnosing-bugs/` | `engineering/diagnosing-bugs/` |
 | `domain-modeling/` | `engineering/domain-modeling/` |
+| `grill-me/` | `productivity/grill-me/` (user-only alias that calls `grilling`) |
 | `wait-what/` | `productivity/wait-what/` |
 | `writing-for-agents/` | `productivity/writing-for-agents/` |
 
@@ -22,8 +23,7 @@ Edit IDs come from the 2026-11-21 review of the pi forks in `skills/` against Ma
 
 ## Modified
 
-### `grill-me/` ← `productivity/grilling/`
-- **G1, `SKILL.md` frontmatter:** `name: grill-me`. One model-invoked skill; Matt's user-only `productivity/grill-me` alias is not copied. Why: one name to type and to be triggered by.
+### `grilling/` ← `productivity/grilling/`
 - **G2, `SKILL.md` round format + paragraph after fact-finding:**
   - Adds a `✅ **<title>**: <the answer the facts decide>. Evidence: … Say so to overrule.` entry to the round format.
   - Adds the paragraph "When the facts alone decide the answer, state it with its evidence and let the user veto it…", ending with Matt's "The _decisions_ are the user's" sentence.
@@ -79,7 +79,8 @@ Kept in pi's `skills/`; left out here to test whether they're needed.
 
 | ID | pi divergence |
 |---|---|
-| G4 | grill-me closing: "present the settled tree" |
+| G1 | grill-me: one model-invoked skill renamed `grill-me`, no alias (dropped 2026-11-21 after first being adopted; Matt's `grilling` + `grill-me` alias pair is used instead) |
+| G4 | grilling closing: "present the settled tree" |
 | W1 | wait-what: "This is not approval…" |
 | W2 | wait-what: drops the `GLOSSARY-MAP.md` pointer |
 | A1 | writing-for-agents: wider description (agent prompts, reference docs) |
