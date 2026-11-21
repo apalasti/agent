@@ -10,6 +10,8 @@ My personal [pi](https://github.com/earendil-works/pi) coding agent configuratio
 
 This symlinks `skills/`, `extensions/` and `agents/` into the global pi config directories, and copies `workflows/` there: pi-subagents won't read a workflow through a symlink, so re-run it after editing a workflow. Idempotent — safe to re-run after adding new items. Existing files are backed up as `*.bak`.
 
+Claude Code has its own installer, `claude/setup.sh`; see [claude/README.md](claude/README.md).
+
 ## Structure
 
 ```
@@ -18,6 +20,7 @@ This symlinks `skills/`, `extensions/` and `agents/` into the global pi config d
 ├── extensions/                     # Global extensions (→ ~/.pi/agent/extensions/)
 ├── agents/                         # Subagent definitions (→ ~/.pi/agent/agents/)
 ├── workflows/                      # Subagent workflow scripts (copied → ~/.pi/agent/workflows/)
+├── claude/                         # Claude Code config: Matt's skills + ledgered edits (→ ~/.claude/skills/)
 └── templates/                      # Files to copy into a project, e.g. CODING_STANDARDS.md for code-review
 ```
 
