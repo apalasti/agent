@@ -84,7 +84,7 @@ The issue tracker is fixed: local markdown in `.scratch/`, as Matt's `issue-trac
 - **PR2, `SKILL.md`:** the `## Merge Danger` block is removed from the template, and the `### Merge Danger` section is removed. Why: your call.
 
 ### `wayfinder/` ← `engineering/wayfinder/`
-Wayfinder decision tickets share `issues/` with implementation tickets (WF1 not taken).
+Wayfinder decision tickets live in `wayfinder/`, apart from implementation tickets in `issues/` (WF1a, see `issue-tracker.md`).
 
 - **WF5, `SKILL.md` `seam` ticket type:**
   - The label line's type list gains `seam`.
@@ -106,6 +106,8 @@ Wayfinder decision tickets share `issues/` with implementation tickets (WF1 not 
 ### `issue-tracker.md` ← `engineering/setup-matt-pocock-skills/issue-tracker-local.md`
 - **TR1:** see Tracker above (this is the file it points at).
 - **WF5, Child ticket line:** the `Type:` values gain `seam`.
+- **WF1a, Child ticket and Frontier lines:** decision tickets live in `.scratch/<effort>/wayfinder/NN-<slug>.md`, not `issues/`. Why: the effort and the feature usually share a slug, so `to-tickets` numbering from `01` in `issues/` collides with the decision tickets and `implement-spec` would take resolved decisions as its frontier. *Adjusted:* the part of pi's WF1 that prevents the collision; Matt's `map.md`, `Type:`/`Status:` lines and body format are kept, and the folder is `wayfinder/` rather than pi's `tickets/`.
+- **TR2, Conventions:** new line "An implementation issue is closed by setting `Status: done`; it is unblocked when every ticket its `Blocked by` lists is `done`." Why: Matt's local tracker defines closing only for wayfinder tickets, so `implement-spec`'s "resolve the ticket the way the issue tracker closes work" and its frontier had no state to check. `done` is pi's final status.
 - **WF9, Resolve line:** a `research` ticket's gist goes to the map's `## Findings` instead of Decisions-so-far.
 - **WF15, Wayfinding operations:**
   - New **Ticket body** bullet: `## Question` / `## Assets` / `## Resolution`; assets are linked, never pasted (research notes under `research/`, prototype branches, design transcripts under `design/`).
@@ -118,7 +120,7 @@ Wayfinder decision tickets share `issues/` with implementation tickets (WF1 not 
 
 ### `to-spec/` ← `engineering/to-spec/`
 - **S2, `SKILL.md` frontmatter:** `disable-model-invocation: true` dropped. Why (pi ledger): wayfinder hands off to it.
-- **S3, `SKILL.md` + new `from-map.md`:** one line after TR1, "If a wayfinder map exists for this effort, read [from-map.md](from-map.md) and follow it first." `from-map.md`: read `map.md` and every closed ticket in `issues/`; carry seam shapes verbatim, cite prototype design transcripts as binding, cite Findings and research notes. Why: the map's decisions are on disk, resolved in sessions this one never saw. *Adjusted:* pi's `from-map.md` with `MAP.md` → `map.md`, PRD → spec, and "in `issues/`" added.
+- **S3, `SKILL.md` + new `from-map.md`:** one line after TR1, "If a wayfinder map exists for this effort, read [from-map.md](from-map.md) and follow it first." `from-map.md`: read `map.md` and every resolved ticket in `wayfinder/`; carry seam shapes verbatim, cite prototype design transcripts as binding, cite Findings and research notes. Why: the map's decisions are on disk, resolved in sessions this one never saw. *Adjusted:* pi's `from-map.md` with `MAP.md` → `map.md`, PRD → spec, and "every resolved ticket in `wayfinder/`" (WF1a).
 - **S5, `SKILL.md` Implementation Decisions:** Matt's prototype-snippet "Exception:" paragraph becomes "Exception: the decisions the issue tracker's **Decisions prose cannot carry** lists." *Adjusted:* keeps Matt's "Exception:" lead, since his line above already says no paths or code. Why: as S5/TK4 in `issue-tracker.md`.
 
 ### `to-tickets/` ← `engineering/to-tickets/`
@@ -175,7 +177,7 @@ Kept in pi's `skills/`; left out here to test whether they're needed.
 | P5 | prototype: trimmed "right shape" examples and Don'ts |
 | PR3 | pr: writing rules (why not what, grep each symbol, "None.", Closes/Refs) |
 | PR4 | pr: description |
-| WF1 | wayfinder: map is `MAP.md`, tickets in `tickets/` with YAML frontmatter. Here decision tickets share `issues/` with implementation tickets |
+| WF1 | wayfinder: map is `MAP.md`, tickets in `tickets/` with YAML frontmatter. Only the separate folder is taken, as WF1a (`wayfinder/`); the rest is Matt's |
 | WF3 | wayfinder: plan-don't-do has no Notes override; work only via `task` tickets |
 | WF4 | wayfinder: one question per ticket; a shared question becomes its own blocking ticket |
 | WF6 | wayfinder: briefing (`BRIEFING.md`), 2 to 3 approaches with premises, the Premises section, the other charting stops |
