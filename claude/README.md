@@ -9,6 +9,7 @@ claude/diff.sh [name]  # diff -ru Matt's upstream vs ours; only ledgered hunks s
 
 - `skills.map`: one `<name> <upstream path>` per line (Matt's path, or `../<path>` for a skill copied from this repo), plus the `# baseline` commit of `mattpocock-skills/skills`.
 - `skills/<name>/`: the skill as Claude Code loads it.
+- `skills/issue-tracker.md`, `skills/triage-labels.md`: the local-markdown issue tracker that `wayfinder`, `to-spec`, `to-tickets`, `implement-spec` and `review-since` read from `~/.claude/skills/issue-tracker.md`. They are single files, so their `skills.map` names keep the `.md`.
 
 ## Adding a skill
 
