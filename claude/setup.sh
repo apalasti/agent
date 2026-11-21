@@ -40,3 +40,23 @@ done < "$CLAUDE_DIR/skills.map"
 echo ""
 echo "Context  ($CONFIG_DIR)"
 link_item "$CLAUDE_DIR/AGENTS.md" "$CONFIG_DIR/CLAUDE.md"
+
+# Installed from this folder as a local marketplace, so Claude Code reads each mod
+# from the repo itself: after an edit, /reload-plugins picks it up.
+echo
+echo "Mods  (marketplace: $CLAUDE_DIR)"
+if ! command -v claude >/dev/null; then
+  echo "  ⚑ claude is not on PATH; skipping mods"
+  exit 0
+fi
+
+installed="$(claude plugin list --json 2>/dev/null || true)"
+for mod in "$CLAUDE_DIR"/mods/*/; do
+  name="$(basename "$mod")"
+  if grep -q "\"$name@agent-config\"" <<<"$installed"; then
+    echo "  ✓ already installed: $name"
+  else
+    claude plugin install "$name" --marketplace "$CLAUDE_DIR" --scope user >/dev/null
+    echo "  ↗ installed: $name"
+  fi
+done

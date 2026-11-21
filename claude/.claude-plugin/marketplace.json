@@ -1,0 +1,16 @@
+{
+  "name": "agent-config",
+  "owner": { "name": "Andras Palasti" },
+  "plugins": [
+    {
+      "name": "worktree",
+      "source": "./mods/worktree",
+      "description": "/worktree: create a git worktree named from the prompt, move this session into it and send the prompt"
+    },
+    {
+      "name": "git-diffstat",
+      "source": "./mods/git-diffstat",
+      "description": "/diffstat: browse +/- line counts per folder and file against another branch"
+    }
+  ]
+}
