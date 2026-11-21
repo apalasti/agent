@@ -1,0 +1,5 @@
+{
+  "name": "worktree",
+  "version": "0.1.0",
+  "description": "/worktree: create a git worktree named from the prompt, move this session into it and send the prompt"
+}

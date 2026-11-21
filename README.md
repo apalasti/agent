@@ -20,7 +20,7 @@ Claude Code has its own installer, `claude/setup.sh`; see [claude/README.md](cla
 ├── extensions/                     # Global extensions (→ ~/.pi/agent/extensions/)
 ├── agents/                         # Subagent definitions (→ ~/.pi/agent/agents/)
 ├── workflows/                      # Subagent workflow scripts (copied → ~/.pi/agent/workflows/)
-├── claude/                         # Claude Code config: Matt's skills + ledgered edits (→ ~/.claude/skills/)
+├── claude/                         # Claude Code config: Matt's skills + ledgered edits (→ ~/.claude/skills/), mods
 └── templates/                      # Files to copy into a project, e.g. CODING_STANDARDS.md for code-review
 ```
 

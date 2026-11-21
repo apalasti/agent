@@ -1,0 +1,6 @@
+{
+  "name": "git-diffstat",
+  "version": "0.1.0",
+  "description": "/diffstat: browse +/- line counts per folder and file against another branch",
+  "types": "./types/index.d.ts"
+}

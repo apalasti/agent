@@ -3,7 +3,7 @@
 Claude Code counterpart of the pi config in the repo root. It starts with Matt Pocock's skills, copied verbatim and changed only where [LEDGER.md](LEDGER.md) says. Skills taken from this repo's pi config (e.g. `show-me`) follow the same rule against their pi copy.
 
 ```bash
-claude/setup.sh        # symlink skills into ~/.claude/skills (CLAUDE_SKILLS_DIR overrides)
+claude/setup.sh        # symlink skills into ~/.claude/skills (CLAUDE_SKILLS_DIR overrides), install mods
 claude/diff.sh [name]  # diff -ru Matt's upstream vs ours; only ledgered hunks should show
 ```
 
@@ -16,3 +16,12 @@ claude/diff.sh [name]  # diff -ru Matt's upstream vs ours; only ledgered hunks s
 1. Copy Matt's dir to `skills/<name>/` unchanged, commit, and add its line to `skills.map`.
 2. Make each edit as whole-line changes, without reflowing Matt's text, and record it in `LEDGER.md`.
 3. Run `claude/setup.sh`.
+
+## Mods
+
+`mods/<name>/` are Claude Code ports of the pi extensions in `../extensions/`, written as function-hook plugins:
+
+- `worktree`: `/worktree [--branch <name>] [--from <ref>] <prompt>` creates a git worktree (via `git gtr` when the repo has a `.gtrconfig`, else beside the repo in `<repo>-worktrees/`) on a branch named from the prompt, moves this session into it with `EnterWorktree`, and sends the prompt. Unlike pi it keeps the current conversation rather than starting a fresh one.
+- `git-diffstat`: `/diffstat [branch]` opens a pane with +/- line counts per folder and file since the fork point with another branch; without an argument it starts with a branch picker.
+
+`setup.sh` installs them from this folder as the `agent-config` marketplace (`.claude-plugin/marketplace.json`). Claude Code reads an installed mod from the repo, so after editing one run `/reload-plugins`. Check a mod with `claude plugin validate claude/mods/<name>` and `claude plugin test claude/mods/<name>`.
