@@ -43,16 +43,15 @@ Skip it when the way is already clear — go straight to `to-prd`.
 Issues live in `.scratch/<feature>/issues/<NN>-<slug>.md` with YAML frontmatter:
 
 ```
-needs-plan → ready-to-implement → in-progress → done
+needs-plan → ready-to-implement → done
 ```
 
 `/orchestrate [01 03 04]` picks a batch of open issues (one is fine) and prefills the editor with an unattended run. The batch runs serially in the order its `## Blocked by` sections allow, each issue routed by status:
 
 | Status | What happens |
 |--------|-------------|
-| `needs-plan` | `issue-planner` writes the plan and its slices, or stops the batch with one question |
-| `ready-to-implement` | `issue-implementer` builds each slice by TDD; the orchestrator runs the checks and commits per slice |
-| `in-progress` | A resuming `issue-implementer` picks up from the handoff entries |
+| `needs-plan` | `issue-planner` writes the plan, or stops the batch with one question |
+| `ready-to-implement` | `issue-implementer` builds it by TDD; the orchestrator runs the checks and commits it |
 
 Finished issues are reviewed in chunks by `code-review`. The run ends with a report and a `git reset --soft` undo; it never pushes.
 

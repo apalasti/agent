@@ -34,7 +34,7 @@ On top of the guidelines, apply this fixed set of Fowler code smells (_Refactori
 - **The guidelines override.** Where a guideline endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation.
 
-Each smell reads *what it is* → *how to fix*; match it against the diff:
+Match each smell against the diff:
 
 - **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
 - **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
@@ -56,6 +56,6 @@ Skip anything tooling already enforces (formatter, linter, typechecker), for gui
 You are done when every in-scope guideline file has been read and every one of its code rules checked against every hunk.
 
 1. **Sources**: each guideline file you applied, one line each with the rules from it that bore on the diff. A file in scope with no applicable rules still gets its line.
-2. **Findings**, per file/hunk: (a) every place the diff breaks a guideline, citing the file and the rule; (b) every baseline smell, named, with the hunk quoted. Mark each **hard violation** or **judgement call**; smells are always judgement calls.
+2. **Findings**, per file/hunk: (a) every place the diff breaks a guideline, citing the file and the rule; (b) every baseline smell, named, with the hunk quoted. Mark each **hard violation** or **judgement call**.
 
 Under 400 words, sources included. No findings is a valid report: say so.

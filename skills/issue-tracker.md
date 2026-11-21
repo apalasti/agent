@@ -23,38 +23,25 @@ status: needs-plan
 <what needs to be done>
 
 ## Acceptance criteria
-- [ ] <criterion>
+- <criterion>
 
 ## Blocked by
 <links to blocking issues, or "None - can start immediately">
 
 ## Plan
 <!-- filled in by issue-planner during needs-plan → ready-to-implement -->
-
-## In Progress
-<!-- each agent run appends a handoff entry here -->
-```
-
-Handoff entries (appended to `## In Progress` by the agent at the start and end of each run):
-
-```markdown
-### Run <ISO timestamp>
-**Completed:** <what was done>
-**Remaining:** <what is left, as a short checklist; omit when the run finished its work>
-**Blockers / Notes:** <why it stopped, anything the next agent needs to know>
 ```
 
 ## Status lifecycle
 
 ```
-needs-plan → ready-to-implement → in-progress → done
+needs-plan → ready-to-implement → done
 ```
 
 | Status | Meaning |
 |---|---|
 | `needs-plan` | Issue created, plan not yet written |
 | `ready-to-implement` | Plan agreed and written, ready for an agent to implement |
-| `in-progress` | An agent has started work; may have partial handoff entries |
 | `done` | Fully implemented |
 
 ## When a skill says "publish to the issue tracker"
@@ -133,13 +120,13 @@ A ticket is **unblocked** when every number in its `blocked-by` refers to a `sta
 
 ### Resolving a ticket
 
-There are no comments, so the resolution is written into the ticket's own `## Resolution` section. Closing a ticket is three edits:
+The resolution is written into the ticket's own `## Resolution` section. Closing a ticket is three edits:
 
 1. Write the answer into `## Resolution`
 2. Set `status: closed`
 3. Append one line to the map's **Decisions so far**: `- [<title>](tickets/NN-slug.md): <gist>`
 
-A `research` ticket gets these edits from the research run that read it, never from a session with the user; a follow-up question the run researched is created as a ticket already closed.
+A `research` ticket gets these edits from the research run that read it, never from a session with the user, and its gist goes to the map's `## Findings` instead of **Decisions so far**; a follow-up question the run researched is created as a ticket already closed.
 
 Assets are linked from `## Assets`, never pasted in: research notes as paths under `research/`, prototypes as the branch name the `prototype` skill produced, design transcripts and their screenshots as paths under `design/`.
 
@@ -147,9 +134,9 @@ A `seam` ticket is the exception to "linked, not pasted": its resolution **is** 
 
 ### When a decision is reversed later
 
-Decisions get reversed downstream — the code gets built, the call sites become real, and the shape turns out wrong. This is the ticket-specific case of the global rule to update the artifact that recorded a decision: a closed ticket is superseded, not rewritten. Leave its `## Resolution` text as it stands and:
+Decisions get reversed downstream — the code gets built, the call sites become real, and the shape turns out wrong. A closed ticket is superseded, not rewritten. Leave its `## Resolution` text as it stands and:
 
 1. Add one line at the top of that section: `> Superseded by <link to where the new decision lives>`
 2. Record the new decision where it now stands. Before hand-off, that is a new ticket, and the map's **Decisions so far** gist points at it. After hand-off (the map carries the `Handed off` banner), it is the PRD, with one line naming what it replaced, and the issue it touched; the map stays as history.
 
-The ticket is the primary source for what was believed at the time, and the PRD links back to it. Rewriting it destroys the record — and the reason the first answer turned out wrong is usually the most useful thing in it.
+Rewriting it destroys the record, and the reason the first answer was wrong is usually the most useful part.

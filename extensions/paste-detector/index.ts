@@ -64,9 +64,11 @@ class PasteDetectorEditor extends CustomEditor {
         const reference = `[Found in ${result.file}:${result.line}-${endLine}]`;
 
         // Replace the pasted text with the reference in the editor
-        const currentText = this.ui.getEditorText();
-        const newText = currentText.replace(pastedText, reference);
-        this.ui.setEditorText(newText);
+        const currentText: string = this.ui.getEditorText();
+        // pi's editor expands tabs to 4 spaces on paste
+        const insertedText = pastedText.replace(/\t/g, "    ");
+        if (!currentText.includes(insertedText)) return;
+        this.ui.setEditorText(currentText.replace(insertedText, () => reference));
         this.ui.notify(`✓ Found in codebase — replaced with reference`, "info");
       }
     } catch (error) {
@@ -95,6 +97,8 @@ async function findCodeInRepository(
       "--max-count", "1",
       "--color", "never",
       searchQuery,
+      // rg searches stdin instead of cwd when stdin isn't a TTY, and pi.exec never gives it one
+      ".",
     ]);
 
     if (result.code !== 0 || !result.stdout) return null;
@@ -106,7 +110,7 @@ async function findCodeInRepository(
     const parts = firstLine.split(":");
     if (parts.length < 2) return null;
 
-    const file = parts[0]!;
+    const file = parts[0]!.replace(/^\.\//, "");
     const lineNum = parseInt(parts[1]!, 10);
     if (isNaN(lineNum)) return null;
 

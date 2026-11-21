@@ -27,17 +27,15 @@ If the way to the destination is already clear enough to hold in one head, skip 
 
 ## Plan, don't do
 
-Wayfinder is **planning** by default: each ticket resolves a decision, and the map is done when the way is clear, with nothing left to decide before someone goes and does the thing. The pull to just do the work is usually the signal you've reached the edge of the map and it's time to hand off. An effort can override this in its **Notes**, carrying execution into the map itself, but absent that, produce decisions, not deliverables.
+Wayfinder is **planning** by default: each ticket resolves a decision, and the map is done when the way is clear, with nothing left to decide before someone goes and does the thing. The pull to just do the work is usually the signal you've reached the edge of the map and it's time to hand off. Produce decisions, not deliverables; work inside a map happens only through `task` tickets.
 
 ## Refer by name
 
-Every map and ticket is a file, so it has a **name**: its title. In everything the human reads (narration, the map's Decisions-so-far), refer to it by that name, never by a bare number, path, or slug. A wall of `03, 04, 05` is illegible; names read at a glance. The path doesn't vanish — a name wraps its link, but the path rides _inside_ the name and never stands in for it.
+Every map and ticket is a file, so it has a **name**: its title. In everything the human reads (narration, the map's Decisions so far and Findings), refer to it by that name, never by a bare number, path, or slug. Wrap the path in the name as a link; never let it stand in for the name.
 
 ## The map
 
 The map is `.scratch/<effort-slug>/MAP.md`, the canonical artifact. It is an **index**, not a store: it lists the decisions made and points at the tickets that hold their detail, so a decision lives in exactly one place. The map never restates a decision, only gists it and links.
-
-This is what makes the next session cheap — it loads one page and zooms only where it needs to.
 
 ### The map body
 
@@ -72,6 +70,12 @@ Rejected: <other approach>: <one-line why>
 
 - [<closed ticket title>](tickets/NN-slug.md): <one-line gist of the answer>
 
+## Findings
+
+<!-- one line per closed research ticket: its link plus a gist of the finding -->
+
+- [<research ticket title>](tickets/NN-slug.md): <one-line gist of the finding>
+
 ## Not yet specified
 
 <!-- see "Fog of war": in-scope fog you can't ticket yet; graduates as the frontier advances -->
@@ -97,7 +101,7 @@ Every ticket is either **HITL** (worked _with_ a human who speaks for themselves
 
   A question is a `seam` ticket when being wrong is **expensive to reverse**: a persisted data shape or migration, a wire or URL contract crossing a service or frontend boundary, an existing interface with callers outside this change. That is the whole bar.
 
-  Otherwise it is **not** a seam ticket, however many issues will build on it. A shape that is reversible inside one session, internal to a single issue, with no persistence and no consumers beyond it, belongs in an issue's plan, settled with the code in front of whoever writes it. Charting that kind of shape onto the map pre-empts a decision the implementer should make, and it will be re-decided against the running code anyway.
+  Otherwise it is **not** a seam ticket, however many issues will build on it. A shape that is reversible inside one session, internal to a single issue, with no persistence and no consumers beyond it, belongs in an issue's plan, settled with the code in front of whoever writes it.
 - **`grilling`** (HITL) — Conversation. The default case. Invoke the `grill-me` and `domain-modeling` skills.
 - **`task`** (HITL or AFK) — Manual work that must happen before a _decision_ can be made: nothing to decide, prototype, or research, but the discussion is blocked until it's done. Signing up for a service so its API can be judged, provisioning access, moving data so its shape can be seen. This is the one type that _does_ rather than decides, and it earns its place by unblocking a decision, not by delivering the destination. Drive it alone where you can; otherwise hand the human a precise checklist. The resolution records what was done and any facts later tickets depend on (where credentials live, new URLs, row counts).
 
@@ -105,11 +109,9 @@ Every ticket is either **HITL** (worked _with_ a human who speaks for themselves
 
 ## Research
 
-A decision should rest on findings, not on what the agent happens to believe. So research is cheap to start and runs without the user.
-
 **Start research whenever a decision would otherwise rest on a guess about the outside world.** Any session may create a `research` ticket the moment such a question surfaces, without asking: in charting, mid-grilling, or while recording. Block the decision on it. A guess is fine only about the user's preferences or this repo, and then it is labelled as the agent's own inference.
 
-**A research run reads every open research question of a map in one background workflow** (`research-run`, started by the picker's research row or by any session that created research tickets). The session that starts it stays open until it finishes; nothing else is asked of the user. Per question it reads in rounds, following each gap more reading could close, until a round leaves none or 3 rounds pass; then a critic checks each claim against its source, and the note ends with the answer and the gaps still open, sorted by what would close them. A gap that is a different question, needed by another decision on the map, becomes a new research question in the next wave of the same run. Gaps only the user or an experiment can close go into **Not yet specified**. The run stops when no new questions survive triage or a cap is hit, and one writer then closes and creates the tickets and updates the map.
+**A research run reads every open research question of a map in one background workflow** (`research-run`, started by the picker's research row or by any session that created research tickets). The session that starts it stays open until it finishes; nothing else is asked of the user. Per question it reads for at most 2 rounds, follows the new questions findings raise, closes the tickets and gists each finding under **Findings**. A gap only the user or an experiment can close goes into **Not yet specified** only when a decision on the map needs it, and names that decision.
 
 **A recommendation shows what it rests on.** Before the user weighs in, every recommendation in a decision session gives:
 
@@ -124,7 +126,7 @@ Plain explanations get wrong recommendations accepted; checkable reasons and a s
 
 The map is _deliberately_ incomplete: chart only what you can already see. Beyond the live tickets lies the **fog of war**: the dim view of decisions you can tell are coming but can't yet pin down, because they hang on questions still open. Resolving a ticket clears the fog ahead of it, graduating whatever's now specifiable into fresh tickets, until the way to the destination is clear and no tickets remain.
 
-The map's **Not yet specified** section is where that dim view is written down: the suspected question, the area to revisit later. Everything there is in scope, just not sharp enough to ticket. It doubles as a signpost for anyone reading where the effort is headed.
+The map's **Not yet specified** section is where that dim view is written down: the suspected question, the area to revisit later. Everything there is in scope, just not sharp enough to ticket.
 
 **Fog or ticket?** The test is whether you can state the question precisely now, _not_ whether you can answer it now.
 
@@ -145,7 +147,7 @@ When a ticket that already exists turns out to sit past the destination (mis-sco
 
 The approach stands on the premises listed under **Approach**, each a finding from `briefing.md`. When a ticket's resolution, a research finding, or the user contradicts one, **do not absorb it as a new constraint** and carry on. Stop, tell the user which premise fell and what it costs the approach, and open a grilling ticket "Re-choose the approach" that blocks every open ticket.
 
-The same applies when resolving a ticket would need new infrastructure the approach did not price, or when the user cuts scope twice in a row: say so, and ask whether the approach still holds.
+The same applies when resolving a ticket would need new infrastructure the approach did not price: say so, and ask whether the approach still holds.
 
 ## Sessions
 
@@ -153,11 +155,11 @@ The same applies when resolving a ticket would need new infrastructure the appro
 
 The boundary is a ticket:
 
-- **Charting is its own session.** It ends when the map exists and the research run is running. Resolving a ticket in the charting session is a mistake twice over — the breadth-first grilling has already eaten the context, and you're still in survey mode, which is the wrong mode for deciding.
+- **Charting is its own session.** It ends when the map exists and the research run is running. Charting resolves no ticket: the breadth-first grilling has eaten the context, and survey mode is the wrong mode for deciding.
 - **Each `grilling`, `seam`, `prototype`, and `task` ticket is one session.** Load `MAP.md`, zoom only into the closed tickets that matter, resolve, record, stop.
 - **Stop when the ticket is recorded.** The temptation right then is "the next ticket just unblocked, let's keep going" — that's exactly what this rule exists to stop, because your judgment on the next ticket is now soaked in the last one's specifics.
 
-**Context pressure means the ticket was too big — split it, don't resume it.** This inverts implementation, where a run near the context limit writes a handoff and a fresh agent resumes the same issue. That works because implementation follows an agreed plan. Wayfinding is mostly HITL, and respawning mid-grilling drops the human into a conversation with no memory of the last hour of dialogue. So when a ticket runs long: record what _is_ settled as its resolution, close it, and create a follow-up ticket for the remainder.
+**Context pressure means the ticket was too big — split it, don't resume it.** Wayfinding is mostly HITL, and respawning mid-grilling drops the human into a conversation with no memory of the last hour of dialogue. So when a ticket runs long: record what _is_ settled as its resolution, close it, and create a follow-up ticket for the remainder.
 
 ## Invocation
 
@@ -174,8 +176,8 @@ Each step that ends in **Stop** waits for the user before the next one starts.
    - relevant history (`git log -S <symbol>`): why it is the way it is, and what changed recently
    - what does **not** exist that the idea would need (identity, storage, notifications, …)
 
-   Wait for them, pick the effort slug, and write `.scratch/<effort-slug>/briefing.md` for the user in the shape given in [BRIEFING.md](BRIEFING.md) — read it in full first. Present it and **stop** until the user has corrected it: a correction here costs a line, and the same misunderstanding found three tickets later costs every decision built on it.
-3. **Choose the approach.** Lay out 2–3 approaches that differ in something expensive to change once tickets build on it, not in details a ticket could settle later. For each: a few lines on how it works; its rough cost (which areas change, what new infrastructure it needs); and its **premises**, the briefing findings it depends on, any one of which being false kills it. Recommend one when the facts decide it; otherwise say it's a preference call. **Stop** until the user chooses.
+   Wait for them, pick the effort slug, and write `.scratch/<effort-slug>/briefing.md` for the user in the shape given in [BRIEFING.md](BRIEFING.md) — read it in full first. Don't stop yet; the briefing is presented with the approaches.
+3. **Choose the approach.** Lay out 2–3 approaches that differ in something expensive to change once tickets build on it, not in details a ticket could settle later. For each: a few lines on how it works; its rough cost (which areas change, what new infrastructure it needs); and its **premises**, the briefing findings it depends on, any one of which being false kills it. Recommend one when the facts decide it; otherwise say it's a preference call. Present the briefing and the approaches together and **stop** until the user has corrected the briefing and chosen: a correction here costs a line, and the same misunderstanding found three tickets later costs every decision built on it. If they correct the briefing, revise any approach whose premises the correction touches before they choose.
 4. **Map the frontier.** Grill again, **breadth-first** this time, within the chosen approach only: fan out across the whole space rather than deep on any one thread, surfacing the open decisions and the first steps takeable now, resolving none of them. **If this surfaces no fog** — the way is already clear, the whole journey small enough for one session — you don't need a map: say so, point at `to-prd`, and stop without creating files. Otherwise show the user the decisions and the fog you found, and **stop** until they approve the shape.
 5. **Create the map**: Destination, Approach (the choice, its premises linked into `briefing.md`, one line per rejected approach) and Notes filled in, Decisions-so-far empty, the fog sketched into **Not yet specified**.
 6. **Create the tickets you can specify now**, numbered from `01`, making sure no question appears in two of them: when two tickets need the same answer, pull it into its own ticket blocking both. Then wire `blocked-by` in a **second pass** (tickets need numbers before they can reference each other). Wiring sorts them into the frontier and the blocked; everything you can't yet specify stays in the fog.

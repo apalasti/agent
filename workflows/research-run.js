@@ -13,7 +13,7 @@ export const meta = {
 
 const effortDir = args.effortDir
 const mapPath = `${effortDir}/MAP.md`
-const maxRounds = args.maxRounds ?? 3
+const maxRounds = args.maxRounds ?? 2
 const maxWaves = args.maxWaves ?? 3
 const maxNotes = args.maxNotes ?? 12
 const MEDIUM = 'general-purpose-medium'
@@ -104,9 +104,10 @@ const SOURCES = `Investigate against primary sources (official docs, source code
 const GAP_RULES = `Sort every gap by what would close it:
 - "reading": more reading on THIS question would close it
 - "new-question": a different question, needed by a decision other than this one; "informs" names that decision
-- "experiment": only running something would answer it
-- "user": only the user's preference or knowledge answers it
-- "unknown": nobody has published it, and nothing above would close it`
+- "experiment": only running something would answer it; "informs" names the map ticket or Not-yet-specified patch whose decision needs it, or is empty when none does
+- "user": only the user's preference or knowledge answers it; "informs" as for "experiment"
+- "unknown": nobody has published it, and nothing above would close it
+Before filling "informs", list ${effortDir}/tickets/ and read the map's "## Not yet specified"; name only a ticket or patch you found there.`
 
 function notePath(q) {
   return `${effortDir}/research/${q.slug}.md`
@@ -215,8 +216,8 @@ ${done
 For each question with an answer:
 1. Existing ticket: write the answer into "## Resolution", link the note from "## Assets" if it is not linked, set "status: closed".
 2. New: create ${effortDir}/tickets/<NN>-<slug>.md numbered after the highest existing number, with frontmatter "type: research", "status: closed", "blocked-by: []", then "# <title>", "## Question", "## Assets" linking the note, "## Resolution" holding the answer. Under the Question add one line naming the ticket it came from and the decision it informs.
-3. Append one line to the map's "## Decisions so far": "- [<title>](tickets/<NN>-<slug>.md): <one-line gist of the answer>". Gist it; never restate the answer.
-4. Open gaps of kind "user" or "experiment": add each to "## Not yet specified" as one line naming the ticket it came from, unless the map already covers it.
+3. Append one line to the map's "## Findings" (create the section before "## Not yet specified" if it is missing): "- [<title>](tickets/<NN>-<slug>.md): <one-line gist of the answer>". Gist it; never restate the answer.
+4. Open gaps of kind "user" or "experiment" with a non-empty "informs": add each to "## Not yet specified" as one line naming the ticket it came from and the decision it informs, unless the map already covers it. Drop those whose "informs" is empty.
 5. If an answer contradicts a premise under the map's "## Approach", do not edit the Approach. Report the premise and the finding.
 
 Refer to tickets by title in everything you write. Change nothing else. Return the titles you created and closed, the fog lines you added, and any contradicted premises.`,

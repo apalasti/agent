@@ -25,26 +25,13 @@ Drive it alone where you can. Where you cannot, hand the user a precise checklis
 
 The task earns its place by **unblocking a decision**, not by delivering the destination. If you find yourself building the thing the map is heading toward, stop: you have reached the edge of the map.
 
-## Phase 3: Record the facts
+## Phase 3: Record the resolution
 
-The resolution records what was done, plus any fact a later ticket will depend on: where credentials live, new URLs, row counts, names of things that now exist.
-
-## Phase 4: Record the resolution
-
-1. Write the answer into the ticket's `## Resolution` section
+1. Write into the ticket's `## Resolution` what was done, plus any fact a later ticket will depend on: where credentials live, new URLs, row counts, names of things that now exist
 2. Set the ticket frontmatter `status` to `closed`
 3. Append one line to the map's **Decisions so far**: the ticket title as a link, then a one-line gist of the answer. Gist it — never restate the decision in the map.
 {{map_bookkeeping}}
 
-## Phase 5: Stop
+## Phase 4: Stop
 
 **Stop when the ticket is recorded.** Do not start the next ticket, even one this resolution just unblocked. Your judgement on it is now soaked in this ticket's specifics. Tell the user what is now on the frontier, and stop.
-
-## Rules
-
-- **One ticket per session.** This is the whole point of the boundary.
-- **Plan, do not do.** The deliverable is a decision, not code. The pull to just build the thing is the signal that you have reached the edge of the map.
-- Context pressure means the ticket was too big. Do not push through it: record what *is* settled as the resolution, close the ticket, and create a follow-up ticket for the rest.
-- Assets are **linked** from `## Assets`, never pasted into the ticket.
-
-Note: task tickets never become issues. They are done during wayfinding and then they disappear.

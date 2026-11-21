@@ -44,10 +44,3 @@ Before writing anything, state the decision you heard back to the user in one sh
 ## Phase 5: Stop
 
 **Stop when the ticket is recorded.** Do not start the next ticket, even one this resolution just unblocked. Your judgement on it is now soaked in this ticket's specifics. Tell the user what is now on the frontier, and stop.
-
-## Rules
-
-- **One ticket per session.** This is the whole point of the boundary.
-- **Plan, do not do.** The deliverable is a decision, not code. The pull to just build the thing is the signal that you have reached the edge of the map.
-- Context pressure means the ticket was too big. Do not push through it: record what *is* settled as the resolution, close the ticket, and create a follow-up ticket for the rest.
-- Assets are **linked** from `## Assets`, never pasted into the ticket.

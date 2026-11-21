@@ -20,14 +20,12 @@ Refer to the map and to each ticket by its **title**, never by a bare number, pa
 
 ## Phase 2: Render
 
-The whole point of this ticket type is that the user is reacting to a **shape they can see**, not to a description of one. Prose about where a field sits or how a parameter threads is what this session exists to avoid producing.
-
 1. **Pull what exists today from the codebase, not from memory.** The real signature, the real type, the real table. If the interface is new, say so and render what it would sit next to.
-2. **Build two candidates, one of them minimal.** The **minimal** candidate is the smallest shape that meets only the hard requirements; when every requirement is nice-to-have, it is "build nothing" and its call sites show what the callers do instead. The other candidate is your best shape for the full requirement. The pair is what makes the choice legible, and the minimal one is often what the user picks.
+2. **Build two candidates, one of them minimal.** The **minimal** candidate is the smallest shape that meets only the hard requirements; when every requirement is nice-to-have, it is "build nothing" and its call sites show what the callers do instead. The other candidate is your best shape for the full requirement. The minimal one is often what the user picks.
 3. For each candidate, render:
    - **The shape.** The signature, type declaration, endpoint, or table-and-column sketch, as code.
    - **What calls it.** Every call site this candidate produces or changes. For a data model, the access patterns instead: the reads each surface needs, the writes, what is unique, what cascades.
-   - **One line saying what it does.** If that line will not stay one line, *that is the finding* — report it rather than padding the description. An interface that needs a paragraph is telling you it is the wrong interface.
+   - **One line saying what it does.** If that line will not stay one line, *that is the finding* — report it rather than padding the description.
    - **The deletion test.** Delete this thing: does complexity vanish (it is a pass-through — cut it), or move to the callers (it earns its keep)?
 
 Watch for the shapes the user reliably rejects: a flag riding on a base that most consumers do not want, an optional parameter only one caller ever passes, a component that takes pre-rendered presentation instead of data.
@@ -51,9 +49,6 @@ Where research bears on the choice, say which finding favours which candidate, l
 
 ## Rules
 
-- **One ticket per session.**
 - **Render, do not build.** The deliverable is a settled shape, not a working implementation. Stubs and sketches only — enough to read, not to run.
 - **Two candidates, one minimal.** A single option is a recommendation, and the user cannot judge a recommendation against an alternative they have not seen. When the user calls the shapes too complicated twice, render only the minimal candidate and settle against it; a new richer pair is the wrong response.
 - **If this question is cheap to reverse, it is mis-typed.** A shape that is reversible inside one session, internal to a single issue, with no persistence and no consumers beyond it, does not belong on the map — it belongs in an issue's plan, settled with the code in front of whoever writes it. Say so, close the ticket out of the map, and move on.
-- Context pressure means the ticket was too big. Record what *is* settled, close it, and create a follow-up for the rest.
-- Assets are **linked** from `## Assets`, never pasted into the ticket.

@@ -18,6 +18,6 @@ You are done when every requirement in the spec has been traced to the code that
 
 - **(a) Missing or partial**: requirements the spec asked for that the diff does not fully deliver.
 - **(b) Unrequested**: behaviour in the diff no requirement asked for (scope creep).
-- **(c) Wrong**: requirements that look implemented but where the implementation looks incorrect.
+- **(c) Wrong**: requirements that look implemented but where the implementation looks incorrect, including any departure from a settled shape the spec carries (signature, type, endpoint contract, table sketch): quote the shape. This applies only when the spec carries one.
 
 Quote the spec line for each finding, and name the file and hunk. Under 400 words. No findings is a valid report: say so.

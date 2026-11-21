@@ -16,7 +16,7 @@ Read during review, not implementation. Each rule names what to look for and wha
 
 ## Comments
 
-- **The code speaks; a comment is the fallback.** A comment earns its place only for an outside constraint, an invariant a later edit would silently break, or a choice that looks wrong until explained, in one line. Comments that narrate, restate the line below, or mention the plan, spec ids, issues or slices are violations.
+- **The code speaks; a comment is the fallback.** A comment earns its place only for an outside constraint, an invariant a later edit would silently break, or a choice that looks wrong until explained, in one line. Comments that narrate, restate the line below, or mention the plan, spec ids or issues are violations.
 
 ## Tests
 

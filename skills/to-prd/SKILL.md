@@ -19,17 +19,7 @@ If `.scratch/<effort-slug>/MAP.md` exists, read [from-map.md](from-map.md) and f
 
 Explore the repo to understand the current state of the codebase, if you haven't already. Use the vocabulary in `GLOSSARY.md` (if it exists) throughout the PRD, and respect any ADRs in the area you're touching.
 
-### 3. Sketch the modules and the seams under test
-
-Sketch the major modules you will build or modify. Look for opportunities to extract **deep modules** (see the `codebase-design` skill).
-
-Where a `seam` ticket settled an interface, that shape is already decided: carry it, don't re-open it. Where one didn't and the interface is expensive to reverse, show the user the **signature**, not a description of it, and the call sites it produces. A sentence about where a field sits or how a parameter threads is not a settled interface, however confident it sounds.
-
-Then pick the **seams under test**: the interfaces the tests will drive. Prefer existing seams to new ones, and the highest seam that reaches the behaviour. The fewer the better; the ideal is one.
-
-Show the user the modules and the seams under test, and adjust until they match the user's expectations. This is a checkpoint on your synthesis, not an interview, so it runs after a map too.
-
-### 4. Write the PRD
+### 3. Write the PRD
 
 Write the PRD using the template below to `.scratch/<feature-slug>/PRD.md`. It is not an issue: it goes beside `issues/`, never inside it.
 
@@ -57,8 +47,6 @@ An exhaustive, numbered list of user stories covering every aspect of the featur
 
 A list of implementation decisions that were made. This can include:
 
-- The modules that will be built/modified
-- The interfaces of those modules that will be modified
 - Technical clarifications from the developer
 - Architectural decisions
 - Schema changes
@@ -69,7 +57,6 @@ Leave out file paths and code, except for the decisions the issue tracker's **De
 
 ## Testing Decisions
 
-- The seams under test from step 3, and why each is the highest one that reaches its behaviour
 - Prior art for the tests (similar tests already in the codebase)
 
 ## Out of Scope
