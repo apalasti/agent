@@ -1,13 +1,13 @@
 # Claude Code config
 
-Claude Code counterpart of the pi config in the repo root. It starts with Matt Pocock's skills, copied verbatim and changed only where [LEDGER.md](LEDGER.md) says.
+Claude Code counterpart of the pi config in the repo root. It starts with Matt Pocock's skills, copied verbatim and changed only where [LEDGER.md](LEDGER.md) says. Skills taken from this repo's pi config (e.g. `show-me`) follow the same rule against their pi copy.
 
 ```bash
 claude/setup.sh        # symlink skills into ~/.claude/skills (CLAUDE_SKILLS_DIR overrides)
 claude/diff.sh [name]  # diff -ru Matt's upstream vs ours; only ledgered hunks should show
 ```
 
-- `skills.map`: one `<name> <Matt's path>` per line, plus the `# baseline` commit of `mattpocock-skills/skills`.
+- `skills.map`: one `<name> <upstream path>` per line (Matt's path, or `../<path>` for a skill copied from this repo), plus the `# baseline` commit of `mattpocock-skills/skills`.
 - `skills/<name>/`: the skill as Claude Code loads it.
 
 ## Adding a skill

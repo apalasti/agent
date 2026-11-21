@@ -109,6 +109,18 @@ Kept in pi's `skills/`; left out here to test whether they're needed.
 - **`handoff`, `teach`, `to-questionnaire`, `retro`, `wizard`, `ask-matt`:** not used.
 - `in-progress/*` and `misc/*`: not used.
 
+## Skills from this repo (not Matt's)
+
+Their upstream is a path in this repo (`../` in `skills.map`), so `./diff.sh` compares against that copy.
+
+### `show-me/` ← `../skills/show-me/` (HumanLayer's, MIT, as vendored for pi)
+- **SM1, new `scripts/render.sh` + one guidance paragraph in `SKILL.md`:**
+  - When an answer uses Mermaid, the whole answer is written as one markdown document and piped to `render.sh <slug>`. The terminal reply is the page's path plus one sentence.
+  - The script writes `$TMPDIR/show-me/<slug>.html` and opens it in the browser. The page renders the prose with marked, the code with highlight.js, and the Mermaid diagrams with mermaid (pinned CDN versions). It follows the OS dark/light setting, a click toggles a diagram between fit and actual size, and a diagram that fails to parse shows its error.
+  - Answers without Mermaid stay in the terminal.
+
+  Why: Claude Code's terminal prints Mermaid as source, and splitting prose (terminal) from diagrams (page) makes them hard to read together. Claude-only: pi's `skills/show-me` is unchanged.
+
 ## Re-syncing with upstream
 
 1. `git -C mattpocock-skills/skills pull --ff-only`. `./diff.sh` then warns that the clone is past the baseline.

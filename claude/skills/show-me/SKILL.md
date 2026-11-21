@@ -125,4 +125,6 @@ Bash(open path/to/show-me-{description}.html)
 
 Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
 
+The terminal cannot draw Mermaid. When the answer uses Mermaid, put the whole answer on one page: write it as one markdown document (a `# ` title, then the prose and every visual in order, Mermaid in ```` ```mermaid ```` blocks) and pipe it to `scripts/render.sh <short-slug>` in this skill's directory with a quoted heredoc (`<<'EOF'`). The script opens the page in the browser and prints its path. Your reply is that path and one sentence on what the page shows; never split the prose and the diagrams between the terminal and the page. Without Mermaid, answer in the terminal as usual.
+
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
