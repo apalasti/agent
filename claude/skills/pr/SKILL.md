@@ -9,6 +9,28 @@ metadata:
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
+Write the PR description for the branch checked out right now. The target is the repository's default branch unless the user names another.
+
+## 1. Read the diff
+
+```bash
+git fetch <remote>
+git merge-base HEAD <remote>/<target>
+git diff --stat <base>...HEAD
+git log --oneline <base>..HEAD
+git diff <base>...HEAD
+```
+
+The diff is the source; commit messages are a hint. Read a large diff in slices by area, and follow into surrounding code wherever the diff alone does not explain a call. The step is done when you can say:
+
+- **What** the change enables, in one sentence of user or operator terms.
+- **How** it is built: which component owns the new logic, what flows where, what was added, changed or deleted.
+- **Proof** that it works: a test run, command output, or screenshot you can show.
+
+When the diff does not explain a choice, ask the user rather than inventing a rationale.
+
+## 2. Write the description
+
 Use this template for writing the PR body:
 
 ```markdown
@@ -20,17 +42,11 @@ Use this template for writing the PR body:
 
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
-
-## Merge Danger
-
-**Door:** <one-way or two-way>
-
-<optional: description>
-
-**Blast Radius:** <one-word description>
-
-<optional: potential ramifications of merge>
 ```
+
+Title: a short imperative summary of the change.
+
+Show the title and description to the user and wait for an explicit go-ahead before opening or updating the PR.
 
 ## Sections
 
@@ -162,9 +178,3 @@ Concrete evidence that the change works. Show a before and after.
 Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
-
-### Merge Danger
-
-Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
-
-The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
