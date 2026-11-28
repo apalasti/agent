@@ -1,0 +1,6 @@
+{
+  "name": "wayfinder",
+  "version": "0.1.0",
+  "description": "/wayfinder-pick: pick a frontier wayfinder ticket and put its /wayfinder prompt in the prompt box",
+  "types": "./types/index.d.ts"
+}
