@@ -11,6 +11,11 @@
       "name": "git-diffstat",
       "source": "./mods/git-diffstat",
       "description": "/diffstat: browse +/- line counts per folder and file against another branch"
+    },
+    {
+      "name": "wayfinder",
+      "source": "./mods/wayfinder",
+      "description": "/wayfinder-pick: pick a frontier wayfinder ticket and put its /wayfinder prompt in the prompt box"
     }
   ]
 }
