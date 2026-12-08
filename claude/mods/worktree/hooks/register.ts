@@ -81,6 +81,33 @@ async function fetchRef($: EngineInterface, repoRoot: string, ref: string) {
   if (remote) await git($, repoRoot, ['fetch', remote, ref.slice(remote.length + 1)])
 }
 
+async function commitTime($: EngineInterface, repoRoot: string, ref: string) {
+  if (!(await succeeds($, repoRoot, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]))) return undefined
+  return Number(await git($, repoRoot, ['log', '-1', '--format=%ct', ref]))
+}
+
+// origin/HEAD can name a long-dead default branch, so the freshest candidate wins.
+async function defaultBase($: EngineInterface, repoRoot: string) {
+  const remotes = (await git($, repoRoot, ['remote'])).split('\n').filter(Boolean)
+  const remote = remotes.includes('origin') ? 'origin' : remotes[0]
+  if (!remote) return 'HEAD'
+  const head = await git($, repoRoot, ['symbolic-ref', '--short', `refs/remotes/${remote}/HEAD`]).catch(() => undefined)
+  const names = [...new Set([head, `${remote}/main`, `${remote}/master`].filter((r): r is string => !!r))]
+  const known: string[] = []
+  for (const ref of names) if ((await commitTime($, repoRoot, ref)) !== undefined) known.push(ref)
+  if (known.length === 0) return 'HEAD'
+  await git($, repoRoot, ['fetch', remote, ...known.map(r => r.slice(remote.length + 1))]).catch((err: Error) =>
+    $.ui.toast(`Fetch failed, using local refs: ${err.message}`),
+  )
+  let best = known[0]!
+  let bestTime = -Infinity
+  for (const ref of known) {
+    const time = (await commitTime($, repoRoot, ref)) ?? -Infinity
+    if (time > bestTime) [best, bestTime] = [ref, time]
+  }
+  return best
+}
+
 async function uniqueBranch($: EngineInterface, repoRoot: string, base: string) {
   let branch = base
   for (let n = 2; await succeeds($, repoRoot, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`]); n++) {
@@ -89,16 +116,26 @@ async function uniqueBranch($: EngineInterface, repoRoot: string, base: string) 
   return branch
 }
 
-async function createWorktree($: EngineInterface, repoRoot: string, branch: string, from?: string) {
+async function createWorktree($: EngineInterface, repoRoot: string, branch: string, from: string) {
   if (await hasGtr($, repoRoot)) {
     // gtr runs the repo's setup hooks, which can take minutes.
-    await git($, repoRoot, ['gtr', 'new', branch, ...(from ? ['--from', from] : []), '--yes'], 600_000)
+    const created = await $.process.run(['git', 'gtr', 'new', branch, '--from', from, '--yes'], {
+      cwd: repoRoot,
+      timeoutMs: 600_000,
+    })
+    if (created.exitCode !== 0) {
+      // gtr exits non-zero when a setup hook fails, after it has already made the worktree.
+      const dest = await git($, repoRoot, ['gtr', 'go', branch]).catch(() => undefined)
+      if (!dest) throw new Error(`git gtr new ${branch} failed:\n${(created.stderr || created.stdout).trim()}`)
+      $.ui.toast(`gtr setup hook failed for ${branch}; continuing in the worktree`)
+      return dest
+    }
     return git($, repoRoot, ['gtr', 'go', branch])
   }
   const parent = repoRoot.slice(0, repoRoot.lastIndexOf('/'))
   const name = repoRoot.slice(repoRoot.lastIndexOf('/') + 1)
   const dest = `${parent}/${name}-worktrees/${branch.replace(/\//g, '-')}`
-  await git($, repoRoot, ['worktree', 'add', '-b', branch, dest, from ?? 'HEAD'])
+  await git($, repoRoot, ['worktree', 'add', '-b', branch, dest, from])
   return dest
 }
 
@@ -119,6 +156,7 @@ export const register: Register = on => {
     const progress = (step: string) => $.ui.status(`⏳ /worktree: ${step}`)
     let dest: string
     let branch: string
+    let base: string
     try {
       progress('naming branch…')
       const repoRoot = await git($, await $.session.cwd(), ['rev-parse', '--show-toplevel'])
@@ -128,9 +166,13 @@ export const register: Register = on => {
         await fetchRef($, repoRoot, args.from).catch((err: Error) =>
           $.ui.toast(`Fetch failed, using local ${args.from}: ${err.message}`),
         )
+        base = args.from
+      } else {
+        progress('finding the freshest base branch…')
+        base = await defaultBase($, repoRoot)
       }
-      progress(`creating worktree ${branch}…`)
-      dest = await createWorktree($, repoRoot, branch, args.from)
+      progress(`creating worktree ${branch} from ${base}…`)
+      dest = await createWorktree($, repoRoot, branch, base)
     } catch (err) {
       return { text: `worktree: ${(err as Error).message}` }
     } finally {
@@ -143,6 +185,6 @@ export const register: Register = on => {
     }
     // Submitting inside command.run would wait on the command itself.
     $.clock.after(0, () => void $.prompt.submit({ text: args.prompt }))
-    return { text: `Moved into ${dest} on branch ${branch}.` }
+    return { text: `Moved into ${dest} on branch ${branch}, based on ${base}.` }
   })
 }
