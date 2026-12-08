@@ -60,3 +60,22 @@ for mod in "$CLAUDE_DIR"/mods/*/; do
     echo "  ↗ installed: $name"
   fi
 done
+
+# Resumes the Claude Code sessions that herdr-revive's hooks recorded, once Herdr's core is back after a login.
+if [[ "$(uname)" == "Darwin" ]]; then
+  echo
+  echo "Login item  (herdr-revive)"
+  label="dev.agent-config.herdr-revive"
+  plist="$HOME/Library/LaunchAgents/$label.plist"
+  script="$CLAUDE_DIR/mods/herdr-revive/bin/herdr-revive"
+  mkdir -p "$HOME/Library/LaunchAgents"
+  rendered="$(sed -e "s|@SCRIPT@|$script|g" -e "s|@HOME@|$HOME|g" "$CLAUDE_DIR/mods/herdr-revive/$label.plist.in")"
+  if [[ -f "$plist" && "$(cat "$plist")" == "$rendered" ]]; then
+    echo "  ✓ already installed: $label"
+  else
+    printf '%s\n' "$rendered" > "$plist"
+    launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$plist"
+    echo "  ↗ installed: $label"
+  fi
+fi
