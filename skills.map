@@ -11,7 +11,7 @@ pr engineering/pr
 prototype engineering/prototype
 research engineering/research
 review-since engineering/code-review
-show-me ../skills/show-me
+show-me local
 tdd engineering/tdd
 to-spec engineering/to-spec
 to-tickets engineering/to-tickets

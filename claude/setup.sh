@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# setup.sh — symlink each skill in skills.map into Claude Code's user skills dir, and AGENTS.md as its global CLAUDE.md
+# setup.sh — symlink each shared skill in ../skills.map into Claude Code's user skills dir, and AGENTS.md as its global CLAUDE.md
 set -euo pipefail
 
 CLAUDE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(dirname "$CLAUDE_DIR")"
 CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 TARGET_DIR="${CLAUDE_SKILLS_DIR:-$CONFIG_DIR/skills}"
 
@@ -29,13 +30,23 @@ link_item() {
   echo "  ↗ linked: $(basename "$dest")"
 }
 
+prune_dir() {
+  local dir="$1"
+  for link in "$dir"/*; do
+    [[ -L "$link" && ! -e "$link" && "$(readlink "$link")" == "$REPO_DIR"/* ]] || continue
+    rm "$link"
+    echo "  ✗ removed stale link: $(basename "$link")"
+  done
+}
+
 echo "Skills  ($TARGET_DIR)"
 mkdir -p "$TARGET_DIR"
 
 while read -r name _; do
   [[ -z "$name" || "$name" == \#* ]] && continue
-  link_item "$CLAUDE_DIR/skills/$name" "$TARGET_DIR/$name"
-done < "$CLAUDE_DIR/skills.map"
+  link_item "$REPO_DIR/skills/$name" "$TARGET_DIR/$name"
+done < "$REPO_DIR/skills.map"
+prune_dir "$TARGET_DIR"
 
 echo ""
 echo "Context  ($CONFIG_DIR)"

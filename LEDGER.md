@@ -1,12 +1,14 @@
 # Ledger
 
-What `claude/skills/` takes from Matt Pocock's skills, and every line where it differs.
+What `skills/` takes from Matt Pocock's skills, and every line where it differs. Both Claude Code (`claude/setup.sh`) and pi (`pi/setup.sh`) install this one set.
+
+The pi forks that used to live in `skills/` were retired on 2026-12-08; this set replaced them for pi too. This ledger also replaced the pi forks' own ledger, `.agents/skills/compare-with-matt/LEDGER.md`.
 
 **Baseline:** `mattpocock-skills/skills` @ `5863806` (the `# baseline` line in `skills.map`). Matt's paths below are relative to `mattpocock-skills/skills/skills/`.
 
 **Rule:** Matt's text is the default. A difference stands only if it is listed here with its reason. Edits never reflow Matt's lines, so `./diff.sh [name]` shows exactly the hunks below and nothing else.
 
-Edit IDs come from the 2026-11-21 review of the pi forks in `skills/` against Matt's. Edits were copied word for word from those forks unless marked *adjusted*.
+Edit IDs come from the 2026-11-21 review of the pi forks (then in `skills/`, now retired) against Matt's. Edits were copied word for word from those forks unless marked *adjusted*.
 
 ## Identical to Matt's
 
@@ -152,7 +154,7 @@ Wayfinder decision tickets live in `wayfinder/`, apart from implementation ticke
 
 ## pi divergences not carried over (Matt's text kept)
 
-Kept in pi's `skills/`; left out here to test whether they're needed.
+They lived in the retired pi forks; left out here to test whether they're needed.
 
 | ID | pi divergence |
 |---|---|
@@ -206,16 +208,16 @@ Kept in pi's `skills/`; left out here to test whether they're needed.
 
 ## Skills from this repo (not Matt's)
 
-Their upstream is a path in this repo (`../` in `skills.map`), so `./diff.sh` compares against that copy.
+Their upstream is `local` in `skills.map`, so `./diff.sh` skips them; their hunks are listed here.
 
-### `show-me/` ← `../skills/show-me/` (HumanLayer's, MIT, as vendored for pi)
+### `show-me/` ← the retired pi fork's `show-me/` (HumanLayer's, MIT, as vendored for pi)
 - **SM1, new `scripts/render.sh` + one guidance paragraph in `SKILL.md`:**
   - When an answer uses Mermaid, the whole answer is written as one markdown document and piped to `render.sh <slug>`. The terminal reply is the page's path plus one sentence.
   - The script writes `$TMPDIR/show-me/<slug>.html` and opens it in the browser. The page renders the prose with marked, the code with highlight.js, and the Mermaid diagrams with mermaid (pinned CDN versions). It follows the OS dark/light setting, a click toggles a diagram between fit and actual size, and a diagram that fails to parse shows its error.
   - The answer is kept as `<slug>.md` next to the page. To revise it, the agent Edits only the changed parts of the `.md` and runs `render.sh <that .md>`, which rebuilds the page without opening a new tab; the user refreshes. This is for iterating on a plan or proposed changes without rewriting the answer each round.
   - Answers without Mermaid stay in the terminal.
 
-  Why: Claude Code's terminal prints Mermaid as source, and splitting prose (terminal) from diagrams (page) makes them hard to read together. Claude-only: pi's `skills/show-me` is unchanged.
+  Why: Claude Code's terminal prints Mermaid as source, and splitting prose (terminal) from diagrams (page) makes them hard to read together. Was Claude-only while pi had its own `show-me`; pi now uses this one too.
 
 ## Re-syncing with upstream
 
