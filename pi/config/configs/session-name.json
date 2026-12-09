@@ -1,0 +1,8 @@
+{
+  "autoName": "llm",
+  "llmModel": "ollama-cloud/glm-5.3-flash",
+  "llmMaxWords": 8,
+  "maxAttempts": 3,
+  "heuristicMaxLength": 80,
+  "notifyOnAutoName": true
+}

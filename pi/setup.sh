@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup.sh — symlink the shared skills and pi's extensions, agents, AGENTS.md and settings.json into pi's global config dir
+# setup.sh — symlink the shared skills and pi's extensions, agents, themes and config/ files into pi's global config dir
 set -euo pipefail
 
 PI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,6 +9,7 @@ PI_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 PI_SKILLS_DIR="$PI_AGENT_DIR/skills"
 PI_EXTENSIONS_DIR="$PI_AGENT_DIR/extensions"
 PI_AGENTS_DIR="$PI_AGENT_DIR/agents"
+PI_THEMES_DIR="$PI_AGENT_DIR/themes"
 CLAUDE_SKILLS_DIR="${CLAUDE_SKILLS_DIR:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills}"
 
 link_item() {
@@ -32,6 +33,25 @@ link_item() {
 
   ln -s "$src" "$dest"
   echo "  ↗ linked: $(basename "$dest")"
+}
+
+copy_item() {
+  local src="$1"
+  local dest="$2"
+
+  if [[ -f "$dest" && ! -L "$dest" ]] && cmp -s "$src" "$dest"; then
+    echo "  ✓ already copied: $(basename "$dest")"
+    return
+  fi
+
+  if [[ -f "$dest" && ! -L "$dest" ]]; then
+    echo "  ⚑ backing up existing $(basename "$dest") → $(basename "$dest").bak"
+    mv "$dest" "$dest.bak"
+  fi
+
+  rm -f "$dest"
+  cp "$src" "$dest"
+  echo "  ⧉ copied: $(basename "$dest")"
 }
 
 prune_dir() {
@@ -80,9 +100,27 @@ done
 prune_dir "$PI_AGENTS_DIR"
 
 echo ""
+echo "Themes  ($PI_THEMES_DIR)"
+mkdir -p "$PI_THEMES_DIR"
+for item in "$PI_DIR/themes/"*.json; do
+  [[ -e "$item" ]] || continue
+  link_item "$item" "$PI_THEMES_DIR/$(basename "$item")"
+done
+prune_dir "$PI_THEMES_DIR"
+
+echo ""
 echo "Config  ($PI_AGENT_DIR)"
-link_item "$PI_DIR/AGENTS.md" "$PI_AGENT_DIR/AGENTS.md"
-link_item "$PI_DIR/settings.json" "$PI_AGENT_DIR/settings.json"
+while IFS= read -r -d '' item; do
+  rel="${item#"$PI_DIR/config/"}"
+  mkdir -p "$(dirname "$PI_AGENT_DIR/$rel")"
+  case "$rel" in
+    # pi-plan-mode opens its settings with O_NOFOLLOW and ignores a symlink.
+    pi-plan-mode.json) copy_item "$item" "$PI_AGENT_DIR/$rel" ;;
+    *) link_item "$item" "$PI_AGENT_DIR/$rel" ;;
+  esac
+done < <(find "$PI_DIR/config" -type f ! -name .DS_Store -print0)
+prune_dir "$PI_AGENT_DIR"
+prune_dir "$PI_AGENT_DIR/configs"
 
 echo ""
 echo "Done. Restart pi (or run /reload) to pick up changes."
