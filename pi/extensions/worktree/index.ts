@@ -8,7 +8,7 @@
  */
 
 import { SessionManager, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { branchNameFromPrompt } from "./branch-name.ts";
 
@@ -88,7 +88,8 @@ function seedSession(cwd: string, handoff: Handoff) {
   const sm = SessionManager.create(cwd);
   sm.appendCustomEntry(HANDOFF, handoff);
   const file = sm.getSessionFile()!;
-  // SessionManager only writes the file once a message exists; switchSession needs it on disk now.
+  // SessionManager only writes the file (and creates its directory) once a message exists; switchSession needs it on disk now.
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, [sm.getHeader(), ...sm.getEntries()].map((e) => JSON.stringify(e)).join("\n") + "\n");
   return file;
 }
