@@ -6,7 +6,7 @@ Claude Code's own config. The skills are shared with pi and live in the repo roo
 claude/setup.sh        # symlink the shared skills into ~/.claude/skills (CLAUDE_SKILLS_DIR overrides) and AGENTS.md to ~/.claude/CLAUDE.md, install mods
 ```
 
-- `AGENTS.md`: Claude Code's global instructions, linked as `~/.claude/CLAUDE.md` because Claude Code does not read `AGENTS.md`. Separate from `../pi/AGENTS.md`.
+- `AGENTS.md`: Claude Code's global instructions, linked as `~/.claude/CLAUDE.md` because Claude Code does not read `AGENTS.md`. Separate from `../pi/config/AGENTS.md`.
 - `mods/`, `.claude-plugin/marketplace.json`: the mods below.
 
 ## Mods
