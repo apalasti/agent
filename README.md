@@ -44,6 +44,8 @@ It also removes links in those folders that point into this repo but no longer r
 
 ## Workflow
 
+The goal is an issue map detailed enough that one orchestrator can implement the feature with no human in the loop. Wayfinding comes first because at the start nobody knows how to build the feature, and there are many options to choose from.
+
 For an idea too big and too foggy to plan in one session, the `wayfinder` skill charts it as a map of decision tickets under `.scratch/<effort>/` (`map.md` plus `wayfinder/` tickets), worked one per session until the way is clear:
 
 ```
