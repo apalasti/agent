@@ -1,0 +1,8 @@
+{
+  "fetch": {
+    "defaultMode": "answer",
+    "allowedModes": ["answer", "readable", "raw"],
+    "answerProvider": "claude-bridge",
+    "answerModel": "claude-haiku-5-5"
+  }
+}

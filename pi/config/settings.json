@@ -1,19 +1,25 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.9.0",
   "defaultProvider": "claude-bridge",
   "defaultModel": "claude-opus-5-5",
   "defaultThinkingLevel": "medium",
+  "defaultTools": [
+    "+codemode"
+  ],
   "packages": [
     "npm:@piotr-oles/pi-reflag",
     "npm:pi-claude-bridge",
     "npm:pi-ollama-cloud",
     "npm:@tintinweb/pi-subagents@0.26.3",
-    "npm:pi-claude-code-ui"
+    "npm:pi-claude-code-ui",
+    "npm:@narumitw/pi-plan-mode",
+    "npm:pi-web-access"
   ],
   "images": {
     "blockImages": false
   },
   "showHardwareCursor": false,
+  "theme": "claude",
   "tuiMode": "fullscreen",
   "fullscreenScrollbar": "always",
   "terminal": {
@@ -24,6 +30,8 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-ollama-cloud\",\"scope\":\"user\"}": "0.13.1",
     "{\"source\":\"npm:@tintinweb/pi-subagents@0.26.3\",\"scope\":\"user\"}": "0.26.3",
-    "{\"source\":\"npm:pi-claude-code-ui\",\"scope\":\"user\"}": "1.0.115"
+    "{\"source\":\"npm:pi-claude-code-ui\",\"scope\":\"user\"}": "1.0.115",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.65.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
   }
 }
