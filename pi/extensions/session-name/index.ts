@@ -14,22 +14,19 @@
  *     "llmMaxWords": 6,
  *     "maxAttempts": 3,
  *     "heuristicMaxLength": 60,
- *     "notifyOnAutoName": true,
- *     "setTitle": true,
- *     "titleFormat": "{summary} — {dir}"
+ *     "notifyOnAutoName": true
  *   }
  */
 
 import type { Message, Model } from "@earendil-works/pi-ai";
 import {
   getAgentDir,
-  getPackageDir,
   type ExtensionAPI,
   type ExtensionContext,
   type SessionEntry,
 } from "@earendil-works/pi-coding-agent";
 import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import {
   DEFAULTS,
   buildNamingInput,
@@ -51,8 +48,6 @@ interface Config {
   maxAttempts: number;
   heuristicMaxLength: number;
   notifyOnAutoName: boolean;
-  setTitle: boolean;
-  titleFormat: string;
 }
 
 const DEFAULT_CONFIG: Config = {
@@ -62,8 +57,6 @@ const DEFAULT_CONFIG: Config = {
   maxAttempts: 3,
   heuristicMaxLength: DEFAULTS.maxLength,
   notifyOnAutoName: true,
-  setTitle: true,
-  titleFormat: "{summary} — {dir}",
 };
 
 function loadConfig(): Config {
@@ -82,28 +75,6 @@ const naming: NamingConfig = {
   maxLength: config.heuristicMaxLength,
 };
 
-// ── Terminal title ────────────────────────────────────────────────────────
-
-/** Pi's own `APP_TITLE` rule: the manifest name when a distribution rebrands pi. */
-function appTitle(): string {
-  try {
-    const manifest = JSON.parse(readFileSync(join(getPackageDir(), "package.json"), "utf8")) as {
-      piConfig?: { name?: unknown };
-    };
-    const name = manifest.piConfig?.name;
-    return typeof name === "string" && name ? name : "π";
-  } catch {
-    return "π";
-  }
-}
-
-export function buildTitle(name: string | undefined, cwd: string, format: string): string {
-  const dir = basename(cwd) || cwd;
-  const app = appTitle();
-  if (!name) return `${app} — ${dir}`;
-  return format.replace(/\{summary\}/g, name).replace(/\{dir\}/g, dir).replace(/\{app\}/g, app);
-}
-
 // ── Extension ─────────────────────────────────────────────────────────────
 
 export default function sessionNameExtension(pi: ExtensionAPI): void {
@@ -111,19 +82,8 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
   let done = false;
   let stopped = false;
   let inFlight: AbortController | null = null;
-  let pendingTitle: ReturnType<typeof setTimeout> | null = null;
   let warnedBadModel = false;
   let lastFailure = "no attempt made";
-
-  /**
-   * The name sits in a widget above the editor rather than the footer status,
-   * because a custom footer (statusline packages) drops extension statuses.
-   */
-  function showName(ctx: ExtensionContext, name: string | undefined): void {
-    if (!ctx.hasUI) return;
-    ctx.ui.setWidget("session-name", name ? [`▸ ${name}`] : undefined, { placement: "aboveEditor" });
-    if (config.setTitle) ctx.ui.setTitle(buildTitle(name, ctx.cwd, config.titleFormat));
-  }
 
   /** One generation attempt. Returns a valid title or null on any failure. */
   async function generate(ctx: ExtensionContext, branch: SessionEntry[]): Promise<string | null> {
@@ -249,20 +209,14 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     attempts = 0;
     done = false;
     stopped = false;
-    // Deferred so it lands after pi's own startup updateTerminalTitle().
-    pendingTitle = setTimeout(() => {
-      pendingTitle = null;
-      showName(ctx, pi.getSessionName());
-      // A resumed session with history but no name gets one before you type.
-      if (!pi.getSessionName()) void nameSession(ctx);
-    }, 0);
+    // A resumed session with history but no name gets one before you type.
+    if (!pi.getSessionName()) void nameSession(ctx);
   });
 
-  pi.on("session_info_changed", (event, ctx) => {
+  pi.on("session_info_changed", () => {
     // Naming by hand (/name) wins: never overwrite it, and never re-name a
     // name the user deliberately cleared.
     done = true;
-    showName(ctx, event.name);
   });
 
   pi.on("agent_settled", async (_event, ctx) => {
@@ -273,21 +227,17 @@ export default function sessionNameExtension(pi: ExtensionAPI): void {
     stopped = true;
     inFlight?.abort();
     inFlight = null;
-    if (pendingTitle) clearTimeout(pendingTitle);
-    pendingTitle = null;
   });
 
   pi.registerCommand("rename", {
     description: "Regenerate the session name from its first exchange",
     handler: async (_args, ctx) => {
-      ctx.ui.setWidget("session-name", ["▸ naming…"], { placement: "aboveEditor" });
       const branch = ctx.sessionManager.getBranch();
       let name: string | null = issueName(branch, naming);
       for (let i = 0; i < config.maxAttempts && !name; i++) {
         name = await generate(ctx, branch);
       }
       if (!name) {
-        showName(ctx, pi.getSessionName());
         ctx.ui.notify(`Could not generate a name — ${lastFailure}`, "error");
         return;
       }
