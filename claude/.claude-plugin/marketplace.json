@@ -1,6 +1,8 @@
 {
   "name": "agent-config",
-  "owner": { "name": "Andras Palasti" },
+  "owner": {
+    "name": "Andras Palasti"
+  },
   "plugins": [
     {
       "name": "worktree",
@@ -16,6 +18,11 @@
       "name": "wayfinder",
       "source": "./mods/wayfinder",
       "description": "/wayfinder-pick: pick a frontier wayfinder ticket and put its /wayfinder prompt in the prompt box"
+    },
+    {
+      "name": "herdr-revive",
+      "source": "./mods/herdr-revive",
+      "description": "Resume Claude Code in Herdr terminals after a reboot: hooks record each session, a login item resumes them"
     }
   ]
 }

@@ -3,10 +3,15 @@
 Mock at **system boundaries** only:
 
 - External APIs (payment, email, etc.)
+- Databases (sometimes - prefer test DB)
 - Time/randomness
-- Databases and the file system, only when a test database or temp directory is impractical
+- File system (sometimes)
 
-Everything you control, your own modules and their internal collaborators, runs for real.
+Don't mock:
+
+- Your own classes/modules
+- Internal collaborators
+- Anything you control
 
 ## Designing for Mockability
 
@@ -46,3 +51,9 @@ const api = {
   fetch: (endpoint, options) => fetch(endpoint, options),
 };
 ```
+
+The SDK approach means:
+- Each mock returns one specific shape
+- No conditional logic in test setup
+- Easier to see which endpoints a test exercises
+- Type safety per endpoint

@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Pull requests: write the description from the branch's diff. Use when the user wants a PR raised or a PR body written."
+description: "Use when writing a PR body."
 metadata:
   credits:
     skill: show-me
@@ -31,9 +31,9 @@ When the diff does not explain a choice, ask the user rather than inventing a ra
 
 ## 2. Write the description
 
-```markdown
-<One paragraph: what this enables and the approach taken.>
+Use this template for writing the PR body:
 
+```markdown
 ## Summary
 
 <diagram, diff-sketch, or tree>
@@ -42,21 +42,17 @@ When the diff does not explain a choice, ask the user rather than inventing a ra
 
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
-
-Closes #<issue>
 ```
-
-- Explain **why** the code is shaped this way; the diff already shows what it says.
-- Use the user's domain language from `GLOSSARY.md`.
-- Name symbols and paths as anchors a reviewer can jump to, and grep each one in the diff before writing it.
-- Write "None." under Evidence when there is nothing to show, as in a pure refactor.
-- End with `Closes #<n>` when the user gave an issue, `Refs #<n>` when the PR only partly addresses it, and nothing when they gave none.
 
 Title: a short imperative summary of the change.
 
 Show the title and description to the user and wait for an explicit go-ahead before opening or updating the PR.
 
-## Summary visuals
+## Sections
+
+Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+
+### Summary
 
 Pick the smallest view that makes the key point clear.
 
@@ -169,8 +165,16 @@ function expandSkill(command: string): string {
 }
 ```
 
-Place each visual next to the short text it supports, and keep only the calls, files, props, states and boundaries needed to make the point. One or two visuals is usual; more overwhelms the reviewer.
+#### Guidance
 
-## Evidence
+Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
 
-Concrete proof the change works, shown as before and after. Screenshots are best when the change is visual and the environment can take them. Otherwise show real test results or console output: the exact test that failed before and passes now.
+You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+
+### Evidence
+
+Concrete evidence that the change works. Show a before and after.
+
+Screenshots are S-tier - when the environment is set up for it and the change is visual.
+
+Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.

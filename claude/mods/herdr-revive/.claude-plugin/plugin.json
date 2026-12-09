@@ -1,0 +1,5 @@
+{
+  "name": "herdr-revive",
+  "version": "0.1.0",
+  "description": "Remember each Herdr terminal's Claude Code session, so bin/herdr-revive can resume it after a reboot"
+}

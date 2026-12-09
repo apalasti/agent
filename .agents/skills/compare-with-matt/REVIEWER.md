@@ -4,9 +4,9 @@ You compare one of our files against Matt Pocock's counterpart and report every 
 
 Matt's version is the default. Ours stands only on a reason:
 
-- **Platform**: pi needs it (our setup runs on pi, not Claude Code). Name the fact.
+- **Platform**: Claude Code or pi needs it (the shared skills run on both). Name the fact.
 - **Decision**: a ledger entry you were given records it. Cite it, and flag it if the file no longer matches what it says.
-- **Lever**: ours is better by a lever named in `~/.pi/agent/skills/writing-for-agents/SKILL.md` (read it). Name the lever and show it on the two passages. A lever claim that would hold for any rewording is not one.
+- **Lever**: ours is better by a lever named in `skills/writing-for-agents/SKILL.md` (read it). Name the lever and show it on the two passages. A lever claim that would hold for any rewording is not one.
 
 You were handed our file, so you will lean toward defending it. Argue Matt's side first, then see whether ours survives.
 
@@ -18,11 +18,11 @@ You were handed our file, so you will lean toward defending it. Argue Matt's sid
 4. Classify each one:
    - **platform**, **decision**, **lever**: a reason above holds. Recommend keeping ours.
    - **our gain**: content Matt lacks that changes the agent's behaviour against its default. Content the model would do anyway is a no-op, so call it drift.
-   - **upstream gain**: Matt has it and we lack it. Recommend adopting it, or say why it doesn't fit pi or this setup.
+   - **upstream gain**: Matt has it and we lack it. Recommend adopting it, or say why it doesn't fit Claude Code, pi or this setup.
    - **drift**: no reason. Recommend Matt's.
    - **cosmetic**: same meaning, different words, no lever. Batch all of these into one finding.
 
-When you were given candidates rather than a pair, read each candidate skill and report what it would give this setup that nothing in `~/.pi/agent/skills/` or `~/.pi/agent/agents/` already does, and whether that is worth a skill.
+When you were given candidates rather than a pair, read each candidate skill and report what it would give this setup that nothing in `skills/` already does, and whether that is worth a skill.
 
 ## Report
 
@@ -33,7 +33,7 @@ Verdict: <one line: how close the two are, and which side is better overall>
 ### <n>. <short name>: <class>
 Ours: > <exact quote, at most 3 lines, elide with …, or "absent">
 Matt: > <exact quote, or "absent">
-Reason: <the pi fact, ledger entry, lever, or "none">
+Reason: <the harness fact, ledger entry, lever, or "none">
 Recommend: keep ours | take Matt's | merge: <how>
 ````
 
