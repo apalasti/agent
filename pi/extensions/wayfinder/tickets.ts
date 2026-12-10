@@ -31,23 +31,30 @@ function field(head: string, name: string): string | undefined {
   return match?.[1]?.trim();
 }
 
-export function parseTicket(path: string, content: string): Ticket {
+export function parseTicket(path: string, content: string): Ticket | undefined {
   const file = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, "");
   // Only the lines above the first section, so a `Status:` quoted in the body is not read as the ticket's.
   const head = content.split(/^## /m)[0] ?? "";
+  // Sessions also leave notes such as `NN-critique.md` here; with no `Type:` line they are not tickets.
+  const type = field(head, "Type")?.toLowerCase();
+  if (!type) return undefined;
   return {
     path,
     number: Number.parseInt(file, 10),
     title: content.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? file,
-    type: field(head, "Type")?.toLowerCase() ?? "grilling",
+    type,
     status: field(head, "Status")?.toLowerCase() ?? "open",
     blockedBy: (field(head, "Blocked by")?.match(/\d+/g) ?? []).map(Number),
   };
 }
 
 export function partition(effort: Effort): { frontier: Ticket[]; blocked: Ticket[] } {
-  const byNumber = new Map(effort.tickets.map((t) => [t.number, t]));
-  const unblocked = (t: Ticket) => t.blockedBy.every((n) => byNumber.get(n)?.status === "resolved");
+  // Two tickets can share a number; a blocker on that number clears only when all of them are resolved.
+  const resolved = (n: number) => {
+    const same = effort.tickets.filter((t) => t.number === n);
+    return same.length > 0 && same.every((t) => t.status === "resolved");
+  };
+  const unblocked = (t: Ticket) => t.blockedBy.every(resolved);
   // `closed` is how a session marks a ticket ruled out of scope; the tracker defines no state for it.
   const open = effort.tickets.filter((t) => t.status !== "resolved" && t.status !== "closed");
   return { frontier: open.filter(unblocked), blocked: open.filter((t) => !unblocked(t)) };
@@ -79,10 +86,11 @@ export function findEfforts(root: string): Effort[] {
       .map((e) => e.name)
       .sort();
     if (files.length === 0) continue;
-    const tickets = files.map((name) => {
+    const tickets = files.flatMap((name) => {
       const path = `${rel}/wayfinder/${name}`;
-      return parseTicket(path, readFileSync(join(root, path), "utf8"));
+      return parseTicket(path, readFileSync(join(root, path), "utf8")) ?? [];
     });
+    if (tickets.length === 0) continue;
     efforts.push({ slug, mapPath: `${rel}/map.md`, tickets });
   }
   return efforts;
