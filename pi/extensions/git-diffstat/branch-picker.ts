@@ -35,6 +35,7 @@ export class BranchPickerComponent {
     const t = this.theme;
     if (this.cursor < this.offset) this.offset = this.cursor;
     if (this.cursor >= this.offset + WINDOW) this.offset = this.cursor - WINDOW + 1;
+    this.offset = Math.max(0, Math.min(this.offset, this.matches.length - WINDOW));
 
     const out = [
       t.fg("border", "─".repeat(Math.max(1, width))),
@@ -65,7 +66,7 @@ export class BranchPickerComponent {
     if (kb.matches(data, "tui.select.up")) {
       this.cursor = Math.max(0, this.cursor - 1);
     } else if (kb.matches(data, "tui.select.down")) {
-      this.cursor = Math.min(this.matches.length - 1, this.cursor + 1);
+      this.cursor = Math.max(0, Math.min(this.matches.length - 1, this.cursor + 1));
     } else if (kb.matches(data, "tui.select.confirm") || data === "\n") {
       const branch = this.matches[this.cursor];
       if (branch) this.finish(branch);

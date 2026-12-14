@@ -24,6 +24,7 @@ export class DiffTreeComponent {
     const rows = visibleRows(this.root, this.expanded);
     if (this.cursor < this.offset) this.offset = this.cursor;
     if (this.cursor >= this.offset + WINDOW) this.offset = this.cursor - WINDOW + 1;
+    this.offset = Math.max(0, Math.min(this.offset, rows.length - WINDOW));
 
     const addedWidth = String(this.root.added).length + 1;
     const removedWidth = String(this.root.removed).length + 1;
