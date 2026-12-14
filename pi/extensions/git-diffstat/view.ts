@@ -40,19 +40,8 @@ export class DiffTreeComponent {
     };
     const statsWidth = addedWidth + 1 + removedWidth;
 
-    const line = (left: string, right: string) => {
-      const room = Math.max(1, width - statsWidth - 1);
-      const name = truncateToWidth(left, room);
-      return name + " ".repeat(Math.max(1, width - visibleWidth(name) - statsWidth)) + right;
-    };
-
-    const out = [
-      t.fg("border", "─".repeat(Math.max(1, width))),
-      line(t.fg("accent", t.bold(this.title)), stats(this.root)),
-      "",
-    ];
-
-    rows.slice(this.offset, this.offset + WINDOW).forEach(({ node, depth }, i) => {
+    const title = t.fg("accent", t.bold(this.title));
+    const entries = rows.slice(this.offset, this.offset + WINDOW).map(({ node, depth }, i) => {
       const selected = this.offset + i === this.cursor;
       const marker = selected ? t.fg("accent", "→ ") : "  ";
       const indent = "  ".repeat(depth);
@@ -61,8 +50,23 @@ export class DiffTreeComponent {
           ? `${this.expanded.has(node.path) ? "▾" : "▸"} ${node.name}/`
           : `  ${node.name}`;
       const color = selected ? "accent" : node.kind === "dir" ? "text" : "muted";
-      out.push(line(marker + indent + t.fg(color, label), stats(node)));
+      return { left: marker + indent + t.fg(color, label), node };
     });
+
+    // Some terminals report more columns than they show, so the stats sit next to the names, not at the right edge.
+    const widest = Math.max(visibleWidth(title), ...entries.map((e) => visibleWidth(e.left)));
+    const column = Math.max(1, Math.min(width - statsWidth - 1, widest + 2));
+    const line = (left: string, right: string) => {
+      const name = truncateToWidth(left, column - 1);
+      return name + " ".repeat(Math.max(1, column - visibleWidth(name))) + right;
+    };
+
+    const out = [
+      t.fg("border", "─".repeat(Math.max(1, width))),
+      line(title, stats(this.root)),
+      "",
+      ...entries.map((e) => line(e.left, stats(e.node))),
+    ];
 
     if (rows.length > WINDOW) {
       const shown = `${this.offset + 1}–${Math.min(this.offset + WINDOW, rows.length)} of ${rows.length}`;
