@@ -22,6 +22,18 @@ async function listBranches(pi: ExtensionAPI, cwd: string, current: string): Pro
   return [...local, ...remote];
 }
 
+/** What merging the work (HEAD plus uncommitted edits) into base would change; falls back to the fork point on conflicts. */
+async function diffAgainst(pi: ExtensionAPI, cwd: string, base: string): Promise<{ numstat: string; conflicts: boolean }> {
+  const work = (await git(pi, cwd, ["stash", "create"])).trim() || "HEAD";
+  try {
+    const tree = (await git(pi, cwd, ["merge-tree", "--write-tree", base, work])).split("\n")[0]!.trim();
+    return { numstat: await git(pi, cwd, ["diff", "--numstat", "-z", "--no-renames", base, tree]), conflicts: false };
+  } catch {
+    const forkPoint = (await git(pi, cwd, ["merge-base", base, "HEAD"])).trim();
+    return { numstat: await git(pi, cwd, ["diff", "--numstat", "-z", "--no-renames", forkPoint]), conflicts: true };
+  }
+}
+
 function pickBranch(ctx: any, current: string, branches: string[]): Promise<string | undefined> {
   return ctx.ui.custom(
     (tui: any, theme: any, _kb: any, done: (branch: string | undefined) => void) =>
@@ -40,8 +52,7 @@ export default function (pi: ExtensionAPI) {
         const base = args?.trim() || (await pickBranch(ctx, current, await listBranches(pi, cwd, current)));
         if (!base) return;
 
-        const forkPoint = (await git(pi, cwd, ["merge-base", base, "HEAD"])).trim();
-        const numstat = await git(pi, cwd, ["diff", "--numstat", "-z", "--no-renames", forkPoint]);
+        const { numstat, conflicts } = await diffAgainst(pi, cwd, base);
         const changes = parseNumstat(numstat);
         if (changes.length === 0) {
           ctx.ui.notify(`No changes between ${base} and ${current}`, "info");
@@ -51,7 +62,7 @@ export default function (pi: ExtensionAPI) {
         const root = buildTree(changes);
         await ctx.ui.custom<void>(
           (tui, theme, _kb, done) =>
-            new DiffTreeComponent(tui, theme, `${base}...${current}`, root, () => done()),
+            new DiffTreeComponent(tui, theme, `${base}...${current}${conflicts ? " (conflicts, fork point)" : ""}`, root, () => done()),
         );
       } catch (error) {
         ctx.ui.notify(`diffstat: ${(error as Error).message}`, "error");
